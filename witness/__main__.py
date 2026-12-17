@@ -21,6 +21,8 @@ def main():
     study.add_argument("model", help="local llama.cpp model alias on port 18081")
     audit = commands.add_parser("audit")
     audit.add_argument("folder", type=Path)
+    export = commands.add_parser("export")
+    export.add_argument("root", type=Path)
     probe = commands.add_parser("probe")
     probe.add_argument("file", type=Path)
     probe.add_argument("model")
@@ -54,6 +56,9 @@ def main():
     elif args.command == "probe":
         from .probe import probe
         probe(args.file, args.model)
+    elif args.command == "export":
+        from .export import export
+        export(args.root)
     elif args.command == "audit":
         from .analysis import analyze
         print(json.dumps(analyze(args.folder), indent=2))

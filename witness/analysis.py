@@ -12,9 +12,13 @@ from .study import SYSTEM, parse, tools
 def load(folder):
     folder = Path(folder)
     calls = {}
+    alias = None
     for line in (folder/"calls.jsonl").read_text(encoding="utf8").splitlines():
         record = json.loads(line)
         payload = record["request"]
+        alias = alias or payload["model"]
+        if payload["model"] != alias or payload["temperature"] != 0 or payload["tool_choice"] != "required":
+            raise ValueError("model settings changed")
         if payload["tools"] != list(tools()) or payload["messages"][0]["content"] != SYSTEM:
             raise ValueError("interface mismatch")
         key = (int(record["ref"].split(".")[0]), payload["messages"][1]["content"])
@@ -30,9 +34,11 @@ def load(folder):
     rows = []
     used = set()
     for i, line in enumerate(lines):
+        missing = []
         def replay(view):
             key = i//2, json.dumps(view)
             if key not in calls:
+                missing.append(key)
                 raise LookupError
             used.add(key)
             r = calls[key]
@@ -43,7 +49,7 @@ def load(folder):
         for row in (expected, original):
             for turn in row["trace"]:
                 turn.pop("elapsed_ms")
-        if original != expected:
+        if missing or original != expected:
             raise ValueError(f"replay mismatch at {i}")
         rows.append(original)
     if used != calls.keys():
