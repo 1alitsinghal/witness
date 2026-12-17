@@ -16,7 +16,9 @@ class Recovery(unittest.TestCase):
         self.queue = Queue()
         self.addCleanup(self.queue.db.close)
         self.queue.db.execute("CREATE SCHEMA " + self.schema)
-        self.addCleanup(self.queue.db.execute, "DROP SCHEMA " + self.schema + " CASCADE")
+        self.addCleanup(
+            self.queue.db.execute, "DROP SCHEMA " + self.schema + " CASCADE"
+        )
         old = os.environ.get("PGOPTIONS", "")
         self.addCleanup(os.environ.__setitem__, "PGOPTIONS", old)
         os.environ["PGOPTIONS"] = "-csearch_path=" + self.schema
@@ -32,7 +34,12 @@ job, gen, task = q.claim()
 q.commit(job, gen, task['operation'], task['quantity'], before_commit={hook})
 os._exit(42)
 """
-        self.assertEqual(subprocess.run([sys.executable, "-c", code], timeout=15).returncode, 42)
+        self.assertEqual(
+            subprocess.run(
+                [sys.executable, "-c", code], timeout=15, check=False
+            ).returncode,
+            42,
+        )
 
     def test_hard_crash(self):
         q = self.queue
@@ -66,7 +73,9 @@ os._exit(42)
         def drain(_):
             worker = Queue()
             try:
-                return worker.work(lambda task: dict(action="reserve", quantity=task["quantity"]))
+                return worker.work(
+                    lambda task: {"action": "reserve", "quantity": task["quantity"]}
+                )
             finally:
                 worker.db.close()
 

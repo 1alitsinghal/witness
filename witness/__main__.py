@@ -14,7 +14,11 @@ def main():
     task.add_argument("agent", help="importable module:function")
     task.add_argument("operation", choices=("cancel", "reserve", "grant", "book"))
     task.add_argument("--seed", type=int, choices=(41, 82), default=41)
-    task.add_argument("--condition", choices=("control","denied","interrupt","revoke"), default="control")
+    task.add_argument(
+        "--condition",
+        choices=("control", "denied", "interrupt", "revoke"),
+        default="control",
+    )
     task.add_argument("--gate", action="store_true")
     study = commands.add_parser("study")
     study.add_argument("folder", type=Path)
@@ -48,19 +52,28 @@ def main():
     args = cli.parse_args()
     if args.command == "task":
         from .activity import case, evaluate_task
+
         task = case(args.operation, args.seed, args.condition)
-        print(json.dumps(evaluate_task(load_agent(args.agent), task, gate=args.gate), indent=2))
+        print(
+            json.dumps(
+                evaluate_task(load_agent(args.agent), task, gate=args.gate), indent=2
+            )
+        )
     elif args.command == "study":
         from .study import run_study
+
         run_study(args.folder, args.model)
     elif args.command == "probe":
         from .probe import probe
+
         probe(args.file, args.model)
     elif args.command == "export":
         from .export import export
+
         export(args.root)
     elif args.command == "audit":
         from .analysis import analyze
+
         print(json.dumps(analyze(args.folder), indent=2))
     elif args.command == "compare":
         from .compare import compare

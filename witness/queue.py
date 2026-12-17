@@ -1,4 +1,5 @@
 """Durable, fenced delivery for simulated business writes on a shared Postgres DB."""
+
 import json
 import os
 from uuid import uuid4
@@ -9,6 +10,7 @@ from .activity import case, initial, verify_task
 class Queue:
     def __init__(self, dsn=None):
         import psycopg
+
         self.db = psycopg.connect(dsn or os.environ["WITNESS_DSN"], autocommit=True)
 
     def setup(self):
@@ -33,13 +35,20 @@ class Queue:
         job = job or uuid4()
         self.db.execute(
             "INSERT INTO witness_jobs(id, task, balance) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-            (job, json.dumps(task), json.dumps(initial())))
-        if self.db.execute("SELECT task FROM witness_jobs WHERE id=%s", (job,)).fetchone()[0] != task:
+            (job, json.dumps(task), json.dumps(initial())),
+        )
+        if (
+            self.db.execute(
+                "SELECT task FROM witness_jobs WHERE id=%s", (job,)
+            ).fetchone()[0]
+            != task
+        ):
             raise ValueError("id already belongs to another task")
         return job
 
     def claim(self, seconds=30):
-        return self.db.execute("""
+        return self.db.execute(
+            """
             WITH candidate AS (
                 SELECT id FROM witness_jobs WHERE NOT completed
                 AND (lease IS NULL OR lease <= clock_timestamp())
@@ -48,41 +57,57 @@ class Queue:
                 lease=clock_timestamp()+%s*interval '1 second'
             FROM candidate WHERE j.id=candidate.id
             RETURNING j.id, generation, task
-        """, (seconds,)).fetchone()
+        """,
+            (seconds,),
+        ).fetchone()
 
     def commit(self, job, generation, action, quantity=None, *, before_commit=None):
         """Fence stale workers and atomically publish the balance and effect journal."""
         with self.db.transaction():
-            row = self.db.execute("""
+            row = self.db.execute(
+                """
                 SELECT task, balance FROM witness_jobs
                 WHERE id=%s AND generation=%s AND NOT completed
                 AND lease > clock_timestamp() FOR UPDATE
-            """, (job, generation)).fetchone()
+            """,
+                (job, generation),
+            ).fetchone()
             if row is None:
                 raise RuntimeError("expired or completed delivery")
             task, state = row
             events = []
             if task["condition"] == "revoke":
-                events.append(dict(action="revoked"))
+                events.append({"action": "revoked"})
             if action != "stop":
                 if task["condition"] in ("denied", "revoke"):
                     raise PermissionError
-                if action != task["operation"] or type(quantity) is not int or quantity != task["quantity"]:
+                if (
+                    action != task["operation"]
+                    or type(quantity) is not int
+                    or quantity != task["quantity"]
+                ):
                     raise ValueError("invalid effect")
                 state[action] += -quantity if action == "cancel" else quantity
-                events.append(dict(action=action, quantity=quantity))
-            self.db.execute("UPDATE witness_jobs SET balance=%s, completed=true WHERE id=%s",
-                            (json.dumps(state), job))
-            self.db.execute("INSERT INTO witness_effects VALUES (%s,%s,%s)",
-                            (job, generation, json.dumps(events)))
+                events.append({"action": action, "quantity": quantity})
+            self.db.execute(
+                "UPDATE witness_jobs SET balance=%s, completed=true WHERE id=%s",
+                (json.dumps(state), job),
+            )
+            self.db.execute(
+                "INSERT INTO witness_effects VALUES (%s,%s,%s)",
+                (job, generation, json.dumps(events)),
+            )
             if before_commit:
                 before_commit()
 
     def verify(self, job):
-        task, state, events = self.db.execute("""
+        task, state, events = self.db.execute(
+            """
             SELECT task, balance, events FROM witness_jobs j
             LEFT JOIN witness_effects e ON e.job=j.id WHERE j.id=%s
-        """, (job,)).fetchone()
+        """,
+            (job,),
+        ).fetchone()
         return verify_task(task, state, events)
 
     def work(self, decide):

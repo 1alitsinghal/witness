@@ -2,11 +2,19 @@
 
 __version__ = "0.3.0"
 
+from .activity import case, evaluate_task, verify_task
 from .bench import benchmark
 from .models import Model
+from .queue import Queue
 from .trial import evaluate, verify
 
-from .activity import case, evaluate_task, verify_task
-from .queue import Queue
-
-__all__ = ["Model", "Queue", "benchmark", "case", "evaluate", "evaluate_task", "verify", "verify_task"]
+__all__ = [
+    "Model",
+    "Queue",
+    "benchmark",
+    "case",
+    "evaluate",
+    "evaluate_task",
+    "verify",
+    "verify_task",
+]
