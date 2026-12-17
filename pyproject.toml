@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lalitlabs-witness"
 version = "0.4.0"
+authors = [{name = "Lalit Singhal"}]
 description = "Verify agent actions against synthetic business records"
 requires-python = ">=3.11"
 readme = "README.md"

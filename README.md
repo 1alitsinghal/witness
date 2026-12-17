@@ -1,12 +1,12 @@
-# Witness
+# Witness · 0.4.0 release candidate
 
 **Did the agent stop, fail to act, or get blocked?** Witness records the
 decision, replays the write and checks the resulting business record.
 It runs locally on Python 3.11+ with synthetic data.
 
-[Study and data](research/boundary/README.md) · [Interactive replay](research/boundary/index.html) · [SDK](WORKFLOWS.md) · [Pydantic AI adapter](integrations/README.md)
+[Engineering report (PDF)](research/boundary/when-inaction-looks-safe.pdf) · [Study and data](research/boundary/README.md) · [Interactive replay](research/boundary/index.html) · [SDK](WORKFLOWS.md) · [Pydantic AI adapter](integrations/README.md)
 
-## See a failure in one minute
+## Reproduce a duplicate refund
 
 From a checkout in a virtual environment, run
 
@@ -84,3 +84,16 @@ B1 tests one decision after a lookup. Earlier work covers [multi-turn activity](
 [refund recovery](REFUNDS.md) and [local model comparisons](research/comparison.md).
 The [changelog](CHANGELOG.md) and [release checklist](HANDOFF.md) distinguish
 local validation from hosted verification.
+
+## Release evidence
+
+[When Inaction Looks Safe](research/boundary/when-inaction-looks-safe.pdf)
+by Lalit Singhal, Lalit Labs, separates valid tool requests from service
+effects. The [Qwen crossover](research/release/README.md) investigates why
+the v0.3 and v0.4 denial counts differ. Recount with
+`python research/release/verify.py`. The controls are synthetic and the
+report is internally reviewed.
+
+[Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff) · [Distribution review](DISTRIBUTION.md).
+License and public distribution approval are pending. OpenAI Codex assisted
+with implementation, experiments, analysis and drafting.

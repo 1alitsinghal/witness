@@ -25,6 +25,7 @@ jobs:
       - run: python -m pip install ".[postgres]"
       - run: python -m unittest discover -s tests
       - run: python -m witness export research/activity
+      - run: python research/release/verify.py
       - run: python -m research.boundary.build
       - run: git diff --exit-code -- research/boundary
       - run: git diff --exit-code -- research/activity/summary.json research/activity/outcomes.svg

@@ -1,19 +1,42 @@
-name: release candidate
+name: Verify release candidate
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  package:
+  stage:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests
-      - run: python -m pip install build twine
-      - run: python -m build && twine check --strict dist/*
+      - name: Validate research and package
+        run: |
+          python -m pip install build twine
+          python -m unittest discover -s tests
+          python research/release/verify.py
+          python -m research.boundary.build
+          git diff --exit-code -- research/boundary
+          python -m build
+          twine check --strict dist/*
+      - name: Test wheel outside checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-env"
+          "$RUNNER_TEMP/wheel-env/bin/pip" install --no-index dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel-env/bin/witness score "$GITHUB_WORKSPACE/research/boundary/meta.jsonl.gz" > scores.json
+          wheel-env/bin/python -c "import json; assert json.load(open('scores.json'))['0-1-64-0']['correct'] == 43"
+      - name: Stage offline artifacts
+        run: |
+          git archive --format=zip --output=dist/witness-source.zip HEAD
+          git archive --format=zip --output=dist/witness-evidence-0.4.0.zip HEAD research witness pyproject.toml README.md
+          python research/release/site.py staging/witness research/boundary/when-inaction-looks-safe.pdf dist/witness-evidence-0.4.0.zip
+          python -m zipfile -c dist/witness-site.zip staging/witness
+          cp research/boundary/when-inaction-looks-safe.pdf RELEASE.md dist/
+          cd dist
+          sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: distributions
-          path: dist/*
+          name: witness-candidate
+          path: dist/
+          if-no-files-found: error

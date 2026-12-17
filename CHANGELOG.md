@@ -1,4 +1,7 @@
-# 0.4.0 · unreleased
+# 0.4.0 · release candidate
+
+- Recount the archived trials and compare Qwen first-turn decisions on the same eight denied tasks across interfaces.
+- Include the engineering report, five Field Notes and citation metadata.
 
 - Add matched permission captures, policy replay and independent token checks.
 - Ship the task catalog, an offline Pydantic AI example and a paired viewer.

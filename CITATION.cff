@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Cite this version of Witness and the accompanying engineering report."
+title: Witness
+type: software
+version: "0.4.0"
+authors:
+  - family-names: Singhal
+    given-names: Lalit
+    affiliation: Lalit Labs
+preferred-citation:
+  type: report
+  title: "When Inaction Looks Safe: Separating Agent Capability, Authorization Decisions and Backend Enforcement"
+  authors:
+    - family-names: Singhal
+      given-names: Lalit
+      affiliation: Lalit Labs
+  institution:
+    name: Lalit Labs
+  year: 2026
+  month: 12
+  version: "0.4.0"
