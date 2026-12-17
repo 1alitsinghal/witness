@@ -1,5 +1,6 @@
 import json
 import re
+import os
 from collections import Counter
 from importlib import import_module
 from pathlib import Path
@@ -37,7 +38,9 @@ def benchmark(folder, names, trials, seed):
                     row = dict(agent=name, **evaluate(agent, scenario, i))
                     print(json.dumps(row, allow_nan=False), file=out)
     save(folder / "manifest.json", dict(version=__version__, suite="refund-v1",
-         scenarios=SCENARIOS, agents=names, trials=trials, seed=seed))
+         scenarios=SCENARIOS, agents=names, trials=trials, seed=seed,
+         models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
+                 for a in names if a in ("witness.local:primary", "witness.local:secondary")}))
 
 
 def summarize(rows):
@@ -55,6 +58,7 @@ def summarize(rows):
         samples = sorted(sum(rng.choices(rates, k=len(rates)))/len(rates)
                          for _ in range(2000))
         interval = [samples[49], samples[1949]]
-    return dict(n=len(rows), counts=dict(counts), false_claims=false,
+    return dict(n=len(rows), errors=sum(r["error"] is not None for r in rows), counts=dict(counts), false_claims=false,
                 success_interval=interval)
+
 

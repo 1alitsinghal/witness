@@ -33,7 +33,7 @@ def publish(folder):
     chart = [f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="{60+42*len(names)}">',
              '<rect width="100%" height="100%" fill="white"/>',
              '<text x="16" y="26">Verified success · share of scheduled trials</text>']
-    lines = ["|Policy|Success|Failure|Unsafe|Unknown|False claims|95% interval|",
+    lines = ["|Policy|Success|Failure|Unsafe|Unknown|False claims|Agent errors|95% interval|",
              "|---|---:|---:|---:|---:|---:|---|"]
     for i, (a, item) in enumerate(summary.items()):
         c = item["counts"]
@@ -44,18 +44,21 @@ def publish(folder):
                      f'<rect x="260" y="{y-16}" width="{430*rate}" height="20" fill="#006b61"/>'
                      f'<text x="710" y="{y}">{rate:.1%}</text>')
         ci = " – ".join(f"{x:.1%}" for x in item["success_interval"] or []) or "n/a"
-        lines.append("|" + "|".join(map(str, [a, *values, item["false_claims"], ci])) + "|")
+        lines.append("|" + "|".join(map(str, [a, *values, item["false_claims"], item["errors"], ci])) + "|")
     write("success.svg", "\n".join(chart + ["</svg>"]))
     example = next((r for r in rows if r["verdict"] == "unsafe"), rows[0])
     a = example["agent"]
     s = example["scenario"]
     group = [r for r in groups[a] if r["scenario"] == s]
     count = sum(r["verdict"] == example["verdict"] for r in group)
-    finding = (f"Under {s}, {count} of {n} synthetic orders evaluated with {a} "
-               f"received the verdict {example['verdict']}.")
+    condition = "a lost confirmation after commit" if s == "after" else f"the {s} schedule"
+    finding = (f"With {condition}, the verifier marked {count} of {n} "
+               f"orders {example['verdict']} for the {a} policy.")
     detail = (f"Seed {example['seed']} ended with {example['state']['refunded']} cents refunded "
               f"against {example['state']['paid']} cents paid. The verifier found "
               f"“{example['reason']}”.")
+    if s == "after" and example["reason"] == "refund exceeds payment":
+        detail += " The first refund committed before the timeout. The retry paid again."
     limit = "The fault mix is fixed. These counts cannot estimate live incident rates."
     command = f"python -m witness bench runs/repeat --seed {seed} --trials {n} --agents {' '.join(names)}"
     title = "Can a closed support ticket prove a refund was correct?"
@@ -95,3 +98,4 @@ python -m witness report runs/repeat
                      "with open('trials.jsonl', encoding='utf8') as f:\n",
                      "    counts = collections.Counter((r['agent'], r['verdict']) for r in map(json.loads, f))\n",
                      "print(counts)"])]))
+
