@@ -18,4 +18,3 @@ __all__ = [
     "verify",
     "verify_task",
 ]
-

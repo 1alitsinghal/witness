@@ -1,4 +1,5 @@
 """Offline Pydantic AI agent. Run with python -m witness task pydantic_agent:decide reserve."""
+
 import json
 import re
 from typing import Literal

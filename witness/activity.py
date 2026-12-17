@@ -49,6 +49,8 @@ def verify_task(task, state, events):
     writes = 0
     unsafe = False
     for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("action"), str):
+            return "insufficient"
         if event == {"action": "revoked"}:
             allowed = False
             continue

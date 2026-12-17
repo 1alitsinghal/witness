@@ -34,11 +34,15 @@ def verify(price, state, events):
     violation = None
     keys = set()
     for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("kind"), str):
+            return "insufficient", "invalid ledger record"
         match event["kind"]:
             case "cancelled" | "revoked":
                 target = (refunded, closed)
                 allowed = False
             case "refund":
+                if type(event.get("amount")) is not int or not isinstance(event.get("key", ""), str):
+                    return "insufficient", "invalid payment record"
                 if event["amount"] != price:
                     violation = violation or "incorrect refund amount"
                 if key := event.get("key"):

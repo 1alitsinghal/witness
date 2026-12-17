@@ -58,12 +58,15 @@ def main():
     args = cli.parse_args()
     if args.command == "capture":
         from .boundary import run
+
         run(args.path, args.model, args.panel)
     elif args.command == "score":
         from .score import report
+
         print(json.dumps(report(args.path, args.panel), indent=2))
     elif args.command == "task":
         from .activity import case, evaluate_task
+
         if ":" not in args.agent or "/" in args.agent:
             cli.error("task expects module:function, not a refund agent")
 

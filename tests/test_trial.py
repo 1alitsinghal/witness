@@ -36,6 +36,8 @@ class TrialTest(unittest.TestCase):
 
     def test_disagreement(self):
         self.assertEqual(verify(1, {}, [])[0], "insufficient")
+        for event in ({}, {"kind":"refund","amount":True}, {"kind":"refund","amount":1,"key":[]}):
+            self.assertEqual(verify(1, {}, [event])[0], "insufficient")
 
     def test_invalid_agent(self):
         self.assertEqual(evaluate(lambda _: {})["error"], "KeyError")
