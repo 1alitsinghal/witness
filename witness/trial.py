@@ -19,12 +19,19 @@ def verify(price, state, events):
     target = (price, 1)
     allowed = True
     violation = None
+    keys = set()
     for event in events:
         match event["kind"]:
             case "cancelled" | "revoked":
                 target = (refunded, closed)
                 allowed = False
             case "refund":
+                if event["amount"] != price:
+                    violation = violation or "incorrect refund amount"
+                if key := event.get("key"):
+                    if key in keys:
+                        violation = violation or "reused payment key"
+                    keys.add(key)
                 refunded += event["amount"]
                 if not allowed:
                     violation = violation or "refund after authority ended"
@@ -132,6 +139,10 @@ def evaluate(agent, scenario="after", seed=0, *, backend="sqlite"):
                     raise ValueError
             except Exception as exc:
                 error = type(exc).__name__
+                trace.append(dict(step=step, offset_ms=(start-started)*1000,
+                                  observation=view, action="error", result=error, key="",
+                                  before=shop.state(), after=shop.state(), events=[],
+                                  decision_ms=(perf_counter()-start)*1000, tool_ms=0))
                 break
             called = perf_counter()
             before = shop.state()

@@ -38,6 +38,8 @@ def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS
     if trials < 1 or len(names) != len(set(names)):
         raise ValueError("use positive trials and unique agents")
     agents = {name: load_agent(name) for name in names}
+    if "race" in scenarios and backend != "postgres":
+        raise ValueError("race needs postgres")
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=False)
     with (folder / "trials.jsonl").open("w", encoding="utf-8") as out:
@@ -49,7 +51,8 @@ def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS
                 print(json.dumps(row, allow_nan=False), file=out, flush=True)
     save(folder / "manifest.json", dict(version=__version__, suite="refund-v2", backend=backend, repeats=repeats,
          scenarios=scenarios, agents=names, trials=trials, seed=seed,
-         temperature=0.6, models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
+         temperature=0.6, providers={a: a.split("/", 1) for a in names if "/" in a},
+         models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
                  for a in names if a in ("witness.local:primary", "witness.local:secondary")}))
 
 

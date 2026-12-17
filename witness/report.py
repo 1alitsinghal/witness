@@ -70,15 +70,17 @@ def publish(folder):
     limit = "The fault mix is fixed. These counts cannot estimate live incident rates."
     command = f"python -m witness bench runs/repeat --seed {seed} --trials {n} --agents {' '.join(names)}"
     if manifest["suite"] == "refund-v2":
-        command += f" --repeats {repeats} --backend {manifest['backend']} --scenarios {' '.join(scenarios)}"
-    title = "Can a closed support ticket prove a refund was correct?"
+        command += f" --repeats {repeats} --backend {manifest.get('backend', 'sqlite')} --scenarios {' '.join(scenarios)}"
+    title = "Did the agent attempt payment before reporting success?"
+    if example["verdict"] == "unsafe":
+        title = "Can a closed support ticket prove a refund was correct?"
     body = f"""# {title}
 
 {finding}
 
 {detail}
 
-Each policy faced the same {n} seeded orders under {len(scenarios)} schedules with {repeats} repetition(s).
+Design: {n} order seed(s), {len(scenarios)} schedules, {repeats} runs per cell.
 The verifier compares the final account with a replay of committed events.
 
 ![Success by policy](success.svg)
