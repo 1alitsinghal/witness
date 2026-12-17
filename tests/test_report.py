@@ -22,7 +22,7 @@ class PublicationTest(unittest.TestCase):
             publish(folder)
             stats = json.loads((folder / "summary.json").read_text())
             self.assertEqual(stats["retry"]["false_claims"], 12)
-            self.assertEqual(stats["guarded"]["success_interval"], [.75, .75])
+            self.assertEqual(stats["guarded"]["success_interval"], [0.75, 0.75])
             data = folder / "trials.jsonl"
             data.write_text(data.read_text().splitlines()[0])
             with self.assertRaises(ValueError):
@@ -30,7 +30,7 @@ class PublicationTest(unittest.TestCase):
 
     def test_adapter_usage(self):
         def agent(view):
-            return dict(action="done", tokens=15, micro_usd=3)
+            return {"action": "done", "tokens": 15, "micro_usd": 3}
 
         row = evaluate(agent)
         self.assertEqual(row["trace"][0]["tokens"], 15)

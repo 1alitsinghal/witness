@@ -10,11 +10,14 @@ class Fixture(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.model = request["model"]
-        message = dict(content=json.dumps(dict(action="read", tokens=9000)))
+        message = {"content": json.dumps({"action": "read", "tokens": 9000})}
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(json.dumps(dict(choices=[dict(message=message)],
-                                         usage=dict(total_tokens=7))).encode())
+        self.wfile.write(
+            json.dumps(
+                {"choices": [{"message": message}], "usage": {"total_tokens": 7}}
+            ).encode()
+        )
 
     def log_message(self, *args):
         pass
@@ -28,4 +31,4 @@ class LocalTest(unittest.TestCase):
             result = decide({}, "fixture", server.server_port)
             thread.join(2)
             self.assertEqual(server.model, "fixture")
-            self.assertEqual(result, dict(action="read", key="", tokens=7))
+            self.assertEqual(result, {"action": "read", "key": "", "tokens": 7})

@@ -34,7 +34,9 @@ class DatabaseTests(TransactionTests):
 
     def test_immutable(self):
         import psycopg
+
         from witness.postgres import Postgres
+
         db = Postgres(500)
         self.addCleanup(db.close)
         db.refund(500)

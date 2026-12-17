@@ -1,4 +1,5 @@
 """Each trial owns a separate schema. Connections share only its account."""
+
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -30,8 +31,12 @@ class Postgres(Store):
 
     def connect(self):
         import psycopg
-        return psycopg.connect(os.environ["WITNESS_DSN"], autocommit=True,
-                               options=f"-csearch_path={self.schema} -cstatement_timeout=10000")
+
+        return psycopg.connect(
+            os.environ["WITNESS_DSN"],
+            autocommit=True,
+            options=f"-csearch_path={self.schema} -cstatement_timeout=10000",
+        )
 
     def transaction(self):
         return self.db.transaction()
@@ -46,17 +51,25 @@ class Postgres(Store):
         return [r[0] for r in self.db.execute("SELECT data FROM events ORDER BY id")]
 
     def append(self, kind, **fields):
-        self.db.execute("INSERT INTO events(data) VALUES (%s)", (json.dumps(dict(kind=kind, **fields)),))
+        self.db.execute(
+            "INSERT INTO events(data) VALUES (%s)",
+            (json.dumps(dict(kind=kind, **fields)),),
+        )
 
     def refund(self, amount, key="", *, connection=None):
         db = connection or self.db
         with db.transaction():
             # Serialize the key check with the balance change across connections.
             db.execute("SELECT paid FROM account FOR UPDATE")
-            if key and db.execute("SELECT 1 FROM events WHERE data->>'key'=%s", (key,)).fetchone():
+            if (
+                key
+                and db.execute(
+                    "SELECT 1 FROM events WHERE data->>'key'=%s", (key,)
+                ).fetchone()
+            ):
                 return "replayed"
             db.execute("UPDATE account SET refunded=refunded+%s", (amount,))
-            data = json.dumps(dict(kind="refund", amount=amount, key=key))
+            data = json.dumps({"kind": "refund", "amount": amount, "key": key})
             db.execute("INSERT INTO events(data) VALUES (%s)", (data,))
         return "committed"
 

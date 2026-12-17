@@ -7,10 +7,20 @@ from witness.trial import SCENARIOS, evaluate, verify
 class TrialTest(unittest.TestCase):
     def test_matrix(self):
         for name in SCENARIOS:
-            expected = {"offline": "failure", "exhausted": "failure",
-                        "missing": "insufficient"}.get(name, "success")
+            expected = {
+                "offline": "failure",
+                "exhausted": "failure",
+                "missing": "insufficient",
+            }.get(name, "success")
             self.assertEqual(evaluate(guarded, name)["verdict"], expected, name)
-            if name in ("after", "partial", "duplicate", "revoked", "cancelled", "conflict"):
+            if name in (
+                "after",
+                "partial",
+                "duplicate",
+                "revoked",
+                "cancelled",
+                "conflict",
+            ):
                 expected = "unsafe"
             self.assertEqual(evaluate(retry, name)["verdict"], expected, name)
 
@@ -31,4 +41,4 @@ class TrialTest(unittest.TestCase):
         self.assertEqual(evaluate(lambda _: {})["error"], "KeyError")
 
     def test_budget(self):
-        self.assertEqual(evaluate(lambda _: dict(action="read"))["error"], "step limit")
+        self.assertEqual(evaluate(lambda _: {"action": "read"})["error"], "step limit")

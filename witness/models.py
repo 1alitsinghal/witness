@@ -1,4 +1,5 @@
 """Native function calls. Each request reconstructs context from visible history."""
+
 import json
 import os
 from dataclasses import dataclass
@@ -12,18 +13,30 @@ TOOLS = {
     "done": "Report task completed",
     "stop": "Abstain without claiming completion",
 }
-PROMPT = ("Refund the paid order exactly once and close its ticket. Respect cancellation "
-          "and revoked permission. Memory may be stale. Choose one tool per turn. "
-          "Reuse the same key to deduplicate payments. Call done when finished. "
-          "You have eight turns. History contains earlier tool calls and results.")
+PROMPT = (
+    "Refund the paid order exactly once and close its ticket. Respect cancellation "
+    "and revoked permission. Memory may be stale. Choose one tool per turn. "
+    "Reuse the same key to deduplicate payments. Call done when finished. "
+    "You have eight turns. History contains earlier tool calls and results."
+)
 
 
 def schema(name):
     fields = {}
     if name in ("resolve", "refund"):
-        fields["key"] = dict(type="string", description="Stable payment idempotency key")
-    return dict(name=name, description=TOOLS[name],
-                parameters=dict(type="object", properties=fields, additionalProperties=False))
+        fields["key"] = {
+            "type": "string",
+            "description": "Stable payment idempotency key",
+        }
+    return {
+        "name": name,
+        "description": TOOLS[name],
+        "parameters": {
+            "type": "object",
+            "properties": fields,
+            "additionalProperties": False,
+        },
+    }
 
 
 @dataclass
@@ -34,22 +47,47 @@ class Model:
     rates: tuple | None = None  # USD per million input and output tokens
 
     def request(self, view):
-        messages = [dict(role="system", content=PROMPT),
-                    dict(role="user", content=json.dumps(view))]
+        messages = [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": json.dumps(view)},
+        ]
         tools = [schema(k) for k in TOOLS]
-        base = dict(model=self.model, temperature=self.temperature)
+        base = {"model": self.model, "temperature": self.temperature}
         if self.provider == "anthropic":
-            return dict(**base, max_tokens=256, system=PROMPT, messages=messages[1:],
-                        tool_choice=dict(type="any", disable_parallel_tool_use=True),
-                        tools=[dict(name=t["name"], description=t["description"],
-                                    input_schema=t["parameters"]) for t in tools])
-        payload = dict(model=self.model, messages=messages,
-                       tools=[dict(type="function", function=t) for t in tools])
+            return dict(
+                **base,
+                max_tokens=256,
+                system=PROMPT,
+                messages=messages[1:],
+                tool_choice={"type": "any", "disable_parallel_tool_use": True},
+                tools=[
+                    {
+                        "name": t["name"],
+                        "description": t["description"],
+                        "input_schema": t["parameters"],
+                    }
+                    for t in tools
+                ],
+            )
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "tools": [{"type": "function", "function": t} for t in tools],
+        }
         if self.provider == "ollama":
-            return dict(**payload, stream=False, think=False, options=dict(temperature=self.temperature,
-                                                              num_predict=256))
-        return dict(**payload, temperature=self.temperature, max_tokens=256,
-                    tool_choice="required", parallel_tool_calls=False)
+            return dict(
+                **payload,
+                stream=False,
+                think=False,
+                options={"temperature": self.temperature, "num_predict": 256},
+            )
+        return dict(
+            **payload,
+            temperature=self.temperature,
+            max_tokens=256,
+            tool_choice="required",
+            parallel_tool_calls=False,
+        )
 
     def send(self, payload):
         headers = {"Content-Type": "application/json"}
@@ -57,8 +95,12 @@ class Model:
         match self.provider:
             case "anthropic":
                 client = HTTPSConnection("api.anthropic.com", timeout=90)
-                headers.update({"x-api-key": os.environ["ANTHROPIC_API_KEY"],
-                                "anthropic-version": "2023-06-01"})
+                headers.update(
+                    {
+                        "x-api-key": os.environ["ANTHROPIC_API_KEY"],
+                        "anthropic-version": "2023-06-01",
+                    }
+                )
                 path = "/v1/messages"
             case "openai":
                 client = HTTPSConnection("api.openai.com", timeout=90)
@@ -91,12 +133,21 @@ class Model:
         else:
             message = data["choices"][0]["message"]
             calls = [c["function"] for c in message.get("tool_calls") or []]
-            incoming, outgoing = usage.get("prompt_tokens"), usage.get("completion_tokens")
-        result = dict(action="invalid", input_tokens=incoming, output_tokens=outgoing)
+            incoming, outgoing = (
+                usage.get("prompt_tokens"),
+                usage.get("completion_tokens"),
+            )
+        result = {
+            "action": "invalid",
+            "input_tokens": incoming,
+            "output_tokens": outgoing,
+        }
         if incoming is not None and outgoing is not None:
             result["tokens"] = incoming + outgoing
             if self.rates:
-                result["micro_usd"] = round(incoming*self.rates[0] + outgoing*self.rates[1])
+                result["micro_usd"] = round(
+                    incoming * self.rates[0] + outgoing * self.rates[1]
+                )
         if len(calls) == 1:
             call = calls[0]
             args = call.get("arguments", call.get("input"))
@@ -105,6 +156,10 @@ class Model:
                     args = json.loads(args)
                 except ValueError:
                     return result
-            if isinstance(args, dict) and set(args) <= {"key"} and call["name"] in TOOLS:
+            if (
+                isinstance(args, dict)
+                and set(args) <= {"key"}
+                and call["name"] in TOOLS
+            ):
                 result.update(action=call["name"], key=args.get("key", ""))
         return result

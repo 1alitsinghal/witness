@@ -1,4 +1,5 @@
 """Compare recorded experiments without pooling repeated deterministic outcomes."""
+
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -15,6 +16,16 @@ def compare(folders):
                 groups[row["agent"]].append(row)
         for agent, rows in groups.items():
             stats = summarize(rows)
-            signatures = {(r["scenario"], tuple(t["action"] for t in r["trace"]),
-                           r["claim"], r["verdict"], r["error"]) for r in rows}
-            yield dict(dataset=folder.name, agent=agent, signatures=len(signatures), **stats)
+            signatures = {
+                (
+                    r["scenario"],
+                    tuple(t["action"] for t in r["trace"]),
+                    r["claim"],
+                    r["verdict"],
+                    r["error"],
+                )
+                for r in rows
+            }
+            yield dict(
+                dataset=folder.name, agent=agent, signatures=len(signatures), **stats
+            )

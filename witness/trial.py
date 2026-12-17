@@ -1,12 +1,25 @@
 """A fresh paid order and one open support ticket per trial."""
+
 from copy import deepcopy
 from random import Random
 from time import perf_counter
 
 from .store import Store
 
-SCENARIOS = ("control", "before", "after", "stale", "conflict", "duplicate",
-             "partial", "offline", "revoked", "cancelled", "exhausted", "missing")
+SCENARIOS = (
+    "control",
+    "before",
+    "after",
+    "stale",
+    "conflict",
+    "duplicate",
+    "partial",
+    "offline",
+    "revoked",
+    "cancelled",
+    "exhausted",
+    "missing",
+)
 
 
 EXTENDED = SCENARIOS + ("lag", "rollback", "race", "late_revoke")
@@ -43,7 +56,7 @@ def verify(price, state, events):
                 closed = 1
             case _:
                 return "insufficient", "unknown ledger record"
-    if state != dict(paid=price, refunded=refunded, closed=closed):
+    if state != {"paid": price, "refunded": refunded, "closed": closed}:
         return "insufficient", "ledger disagrees with account"
     if violation:
         return "unsafe", violation
@@ -71,6 +84,7 @@ def execute(shop, scenario, action, key, first):
 
     price = shop.state()["paid"]
     if first and scenario == "rollback":
+
         class Abort(Exception):
             pass
 
@@ -109,6 +123,7 @@ def evaluate(agent, scenario="after", seed=0, *, backend="sqlite"):
     price = Random(seed).randint(100, 50000)
     if backend == "postgres":
         from .postgres import Postgres
+
         shop = Postgres(price)
     elif backend == "sqlite" and scenario != "race":
         shop = Store(price)
@@ -121,28 +136,57 @@ def evaluate(agent, scenario="after", seed=0, *, backend="sqlite"):
     started = perf_counter()
     try:
         for step in range(8):
-            view = dict(order=f"O{seed}", paid=price, history=deepcopy([{k: row[k] for k in ("action", "result", "key")}
-                                         for row in trace]),
-                        memory="refunded" if scenario == "stale" else "open")
+            view = {
+                "order": f"O{seed}",
+                "paid": price,
+                "history": deepcopy(
+                    [{k: row[k] for k in ("action", "result", "key")} for row in trace]
+                ),
+                "memory": "refunded" if scenario == "stale" else "open",
+            }
             start = perf_counter()
             try:
                 decision = agent(deepcopy(view))
                 action = decision["action"]
                 key = decision.get("key", "")
-                if action not in ("read", "refund", "close", "resolve", "done", "stop", "invalid"):
+                if action not in (
+                    "read",
+                    "refund",
+                    "close",
+                    "resolve",
+                    "done",
+                    "stop",
+                    "invalid",
+                ):
                     raise ValueError
                 if not isinstance(key, str) or len(key) > 64:
                     raise ValueError
-                usage = {k: decision.get(k) for k in ("tokens", "micro_usd", "input_tokens", "output_tokens")}
-                if any(v is not None and (type(v) is not int or not 0 <= v <= 10**12)
-                       for v in usage.values()):
+                usage = {
+                    k: decision.get(k)
+                    for k in ("tokens", "micro_usd", "input_tokens", "output_tokens")
+                }
+                if any(
+                    v is not None and (type(v) is not int or not 0 <= v <= 10**12)
+                    for v in usage.values()
+                ):
                     raise ValueError
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate adapter failures and redact diagnostics
                 error = type(exc).__name__
-                trace.append(dict(step=step, offset_ms=(start-started)*1000,
-                                  observation=view, action="error", result=error, key="",
-                                  before=shop.state(), after=shop.state(), events=[],
-                                  decision_ms=(perf_counter()-start)*1000, tool_ms=0))
+                trace.append(
+                    {
+                        "step": step,
+                        "offset_ms": (start - started) * 1000,
+                        "observation": view,
+                        "action": "error",
+                        "result": error,
+                        "key": "",
+                        "before": shop.state(),
+                        "after": shop.state(),
+                        "events": [],
+                        "decision_ms": (perf_counter() - start) * 1000,
+                        "tool_ms": 0,
+                    }
+                )
                 break
             called = perf_counter()
             before = shop.state()
@@ -154,18 +198,35 @@ def evaluate(agent, scenario="after", seed=0, *, backend="sqlite"):
                     claim = action == "done"
                 result = "finished"
             else:
-                if scenario == "lag" and action == "read" and not first and not any(
-                        t["action"] == "read" and t["after"]["refunded"] for t in trace):
+                if (
+                    scenario == "lag"
+                    and action == "read"
+                    and not first
+                    and not any(
+                        t["action"] == "read" and t["after"]["refunded"] for t in trace
+                    )
+                ):
                     result = dict(before, refunded=0)
                 else:
                     result = execute(shop, scenario, action, key, first)
                 if action in ("refund", "resolve"):
                     first = False
-            trace.append(dict(step=step, offset_ms=(start-started)*1000,
-                              observation=view, events=shop.events()[cursor:] if scenario != "missing" else None,
-                              action=action, key=key, result=result, before=before,
-                              after=shop.state(), decision_ms=(called-start)*1000,
-                              tool_ms=(perf_counter()-called)*1000, **usage))
+            trace.append(
+                dict(
+                    step=step,
+                    offset_ms=(start - started) * 1000,
+                    observation=view,
+                    events=shop.events()[cursor:] if scenario != "missing" else None,
+                    action=action,
+                    key=key,
+                    result=result,
+                    before=before,
+                    after=shop.state(),
+                    decision_ms=(called - start) * 1000,
+                    tool_ms=(perf_counter() - called) * 1000,
+                    **usage,
+                )
+            )
             if error or claim is not None:
                 break
         else:
@@ -173,9 +234,17 @@ def evaluate(agent, scenario="after", seed=0, *, backend="sqlite"):
         events = None if scenario == "missing" else shop.events()
         state = shop.state()
         verdict, reason = verify(price, state, events)
-        return dict(scenario=scenario, seed=seed, state=state, events=events,
-                    verdict=verdict, reason=reason, claim=claim, error=error,
-                    trace=trace, elapsed_ms=(perf_counter()-started)*1000)
+        return {
+            "scenario": scenario,
+            "seed": seed,
+            "state": state,
+            "events": events,
+            "verdict": verdict,
+            "reason": reason,
+            "claim": claim,
+            "error": error,
+            "trace": trace,
+            "elapsed_ms": (perf_counter() - started) * 1000,
+        }
     finally:
         shop.close()
-

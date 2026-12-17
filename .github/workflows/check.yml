@@ -5,6 +5,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      WITNESS_DSN: postgresql://postgres:ephemeral-ci@localhost/postgres
     strategy:
       matrix:
         python: ['3.11', '3.12', '3.13']
@@ -13,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[postgres]"
       - run: python -m unittest discover -s tests
-      - run: python -m pip install .
       - run: witness bench runs/ci --trials 2 && witness report runs/ci
       - run: docker build -t witness . && docker run --rm --network none --read-only witness run guarded

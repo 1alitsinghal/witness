@@ -1,4 +1,5 @@
 """Optional local chat-completions adapter. Only loopback traffic is allowed."""
+
 import json
 import os
 from http.client import HTTPConnection
@@ -12,13 +13,23 @@ The user message is a JSON observation. Memory may be stale."""
 
 
 def decide(view, model, port=8000):
-    payload = dict(model=model, temperature=0, response_format={"type": "json_object"},
-                   messages=[dict(role="system", content=PROMPT),
-                             dict(role="user", content=json.dumps(view))])
+    payload = {
+        "model": model,
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": json.dumps(view)},
+        ],
+    }
     client = HTTPConnection("127.0.0.1", int(port), timeout=30)
     try:
-        client.request("POST", "/v1/chat/completions", json.dumps(payload),
-                       {"Content-Type": "application/json"})
+        client.request(
+            "POST",
+            "/v1/chat/completions",
+            json.dumps(payload),
+            {"Content-Type": "application/json"},
+        )
         response = client.getresponse()
         if response.status != 200:
             raise ConnectionError(response.status)
@@ -26,8 +37,11 @@ def decide(view, model, port=8000):
     finally:
         client.close()
     choice = json.loads(data["choices"][0]["message"]["content"])
-    return dict(action=choice["action"], key=choice.get("key", ""),
-                tokens=(data.get("usage") or {}).get("total_tokens"))
+    return {
+        "action": choice["action"],
+        "key": choice.get("key", ""),
+        "tokens": (data.get("usage") or {}).get("total_tokens"),
+    }
 
 
 def primary(view):

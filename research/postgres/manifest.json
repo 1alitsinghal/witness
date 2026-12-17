@@ -1,0 +1,1 @@
+{"version": "0.2.0", "suite": "refund-v2", "backend": "postgres", "repeats": 1, "scenarios": ["race", "rollback", "late_revoke", "lag"], "agents": ["retry", "guarded", "keyed"], "trials": 1, "seed": 0, "temperature": 0.6, "providers": {}, "models": {}}

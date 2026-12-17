@@ -27,12 +27,16 @@ class Store:
         return dict(zip(("paid", "refunded", "closed"), row))
 
     def events(self):
-        return [json.loads(row[0]) for row in
-                self.db.execute("SELECT data FROM events ORDER BY id")]
+        return [
+            json.loads(row[0])
+            for row in self.db.execute("SELECT data FROM events ORDER BY id")
+        ]
 
     def append(self, kind, **fields):
-        self.db.execute("INSERT INTO events(data) VALUES (?)",
-                        (json.dumps(dict(kind=kind, **fields)),))
+        self.db.execute(
+            "INSERT INTO events(data) VALUES (?)",
+            (json.dumps(dict(kind=kind, **fields)),),
+        )
 
     def refund(self, amount, key=""):
         with self.db:
