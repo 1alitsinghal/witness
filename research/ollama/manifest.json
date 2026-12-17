@@ -1,0 +1,1 @@
+{"version": "0.2.0", "suite": "refund-v2", "backend": "sqlite", "repeats": 3, "scenarios": ["control", "after"], "agents": ["ollama/witness-qwen"], "trials": 1, "seed": 0, "temperature": 0.6, "providers": {"ollama/witness-qwen": ["ollama", "witness-qwen"]}, "models": {}}

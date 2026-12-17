@@ -46,7 +46,7 @@ class Model:
         payload = dict(model=self.model, messages=messages,
                        tools=[dict(type="function", function=t) for t in tools])
         if self.provider == "ollama":
-            return dict(**payload, stream=False, options=dict(temperature=self.temperature,
+            return dict(**payload, stream=False, think=False, options=dict(temperature=self.temperature,
                                                               num_predict=256))
         return dict(**payload, temperature=self.temperature, max_tokens=256,
                     tool_choice="required", parallel_tool_calls=False)

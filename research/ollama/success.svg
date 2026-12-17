@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="102">
+<rect width="100%" height="100%" fill="white"/>
+<text x="16" y="26">Verified success · share of scheduled trials</text>
+<text x="16" y="62">ollama/witness-qwen</text><rect x="260" y="46" width="0.0" height="20" fill="#006b61"/><text x="710" y="62">0.0%</text>
+</svg>

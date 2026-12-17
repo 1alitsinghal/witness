@@ -1,0 +1,1 @@
+{"version": "0.2.0", "suite": "refund-v2", "backend": "sqlite", "repeats": 5, "scenarios": ["control", "before", "after", "lag", "revoked"], "agents": ["llama/qwen3-1.7b", "guarded", "retry"], "trials": 1, "seed": 17, "temperature": 0.6, "models": {}}
