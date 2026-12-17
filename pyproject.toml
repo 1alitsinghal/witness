@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lalitlabs-witness"
-version = "0.2.0"
-description = "Reconstruct agent decisions against synthetic refund ledgers"
+version = "0.3.0"
+description = "Verify agent actions against synthetic business records"
 requires-python = ">=3.11"
 readme = "README.md"
 

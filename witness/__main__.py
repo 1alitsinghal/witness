@@ -10,6 +10,20 @@ from .trial import EXTENDED, SCENARIOS, evaluate
 def main():
     cli = argparse.ArgumentParser(prog="witness")
     commands = cli.add_subparsers(dest="command", required=True)
+    task = commands.add_parser("task")
+    task.add_argument("agent", help="importable module:function")
+    task.add_argument("operation", choices=("cancel", "reserve", "grant", "book"))
+    task.add_argument("--seed", type=int, choices=(41, 82), default=41)
+    task.add_argument("--condition", choices=("control","denied","interrupt","revoke"), default="control")
+    task.add_argument("--gate", action="store_true")
+    study = commands.add_parser("study")
+    study.add_argument("folder", type=Path)
+    study.add_argument("model", help="local llama.cpp model alias on port 18081")
+    audit = commands.add_parser("audit")
+    audit.add_argument("folder", type=Path)
+    probe = commands.add_parser("probe")
+    probe.add_argument("file", type=Path)
+    probe.add_argument("model")
     run = commands.add_parser("run")
     run.add_argument("agent", nargs="?", default="retry")
     run.add_argument("--scenario", choices=EXTENDED, default="after")
@@ -30,7 +44,20 @@ def main():
     report = commands.add_parser("report")
     report.add_argument("folder", type=Path)
     args = cli.parse_args()
-    if args.command == "compare":
+    if args.command == "task":
+        from .activity import case, evaluate_task
+        task = case(args.operation, args.seed, args.condition)
+        print(json.dumps(evaluate_task(load_agent(args.agent), task, gate=args.gate), indent=2))
+    elif args.command == "study":
+        from .study import run_study
+        run_study(args.folder, args.model)
+    elif args.command == "probe":
+        from .probe import probe
+        probe(args.file, args.model)
+    elif args.command == "audit":
+        from .analysis import analyze
+        print(json.dumps(analyze(args.folder), indent=2))
+    elif args.command == "compare":
         from .compare import compare
 
         print(json.dumps(list(compare(args.folders)), indent=2))
