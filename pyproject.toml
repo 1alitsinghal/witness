@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lalitlabs-witness"
-version = "0.3.0"
+version = "0.4.0"
 description = "Verify agent actions against synthetic business records"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -20,4 +20,5 @@ packages = ["witness"]
 
 [tool.setuptools.package-data]
 witness = ["*.html", "requests.txt"]
+
 

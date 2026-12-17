@@ -4,3 +4,8 @@ build/
 dist/
 runs/
 .venv/
+.env
+.env.*
+*.pem
+*.key
+.ruff_cache/

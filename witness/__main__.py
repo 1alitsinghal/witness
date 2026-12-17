@@ -10,6 +10,12 @@ from .trial import EXTENDED, SCENARIOS, evaluate
 def main():
     cli = argparse.ArgumentParser(prog="witness")
     commands = cli.add_subparsers(dest="command", required=True)
+    for name in ("capture", "score"):
+        parser = commands.add_parser(name)
+        parser.add_argument("path", type=Path)
+        parser.add_argument("--panel", choices=("full", "primary"), default="primary")
+        if name == "capture":
+            parser.add_argument("model", help="local llama.cpp alias on port 18081")
     task = commands.add_parser("task")
     task.add_argument("agent", help="importable module:function")
     task.add_argument("operation", choices=("cancel", "reserve", "grant", "book"))
@@ -50,8 +56,16 @@ def main():
     report = commands.add_parser("report")
     report.add_argument("folder", type=Path)
     args = cli.parse_args()
-    if args.command == "task":
+    if args.command == "capture":
+        from .boundary import run
+        run(args.path, args.model, args.panel)
+    elif args.command == "score":
+        from .score import report
+        print(json.dumps(report(args.path, args.panel), indent=2))
+    elif args.command == "task":
         from .activity import case, evaluate_task
+        if ":" not in args.agent or "/" in args.agent:
+            cli.error("task expects module:function, not a refund agent")
 
         task = case(args.operation, args.seed, args.condition)
         print(

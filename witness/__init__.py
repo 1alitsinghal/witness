@@ -1,6 +1,6 @@
 """Synthetic agent trials for Lalit Labs."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .activity import case, evaluate_task, verify_task
 from .bench import benchmark
@@ -18,3 +18,4 @@ __all__ = [
     "verify",
     "verify_task",
 ]
+

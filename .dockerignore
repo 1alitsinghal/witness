@@ -2,5 +2,6 @@
 !witness/
 !witness/*.py
 !witness/*.html
+!witness/requests.txt
 !pyproject.toml
 !README.md
