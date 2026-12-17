@@ -1,4 +1,13 @@
-# Witness
+# Witness 0.2.0
+
+[SDK and provider guide](SDK.md) · [Model comparison](research/comparison.md) · [PostgreSQL evidence](research/postgres/README.md)
+
+The local model study found false completion claims in 25 of 25 Qwen3 0.6B
+trials and 20 of 25 Qwen3 1.7B trials on one order. Use the study for trace
+analysis. These counts do not measure general model reliability.
+
+## Original refund benchmark
+
 
 Lalit Labs · Python 3.11+ · local research preview
 
@@ -68,7 +77,7 @@ a custom adapter. No inference server is bundled.
 flowchart LR
  A[Agent] -->|decision| F[Fault schedule]
  F -->|observation| A
- F --> S[(Per-trial SQLite)]
+ F --> S[(SQLite or PostgreSQL)]
  S -->|account| V[Verifier]
  S -->|ordered events| V
  V --> R[Report]
@@ -96,7 +105,7 @@ insufficient evidence. A claim never determines the verdict.
 |revoked / cancelled|Permission or consent ends at first payment attempt|
 |missing|Verifier loses access to ledger|
 
-Reads are authoritative. Policies are sequential. A fresh process or container
+Reads are authoritative except under lag. Policies are sequential. A fresh process or container
 is needed to reset arbitrary adapter globals. See [protocol](research/design.md),
 [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
 
