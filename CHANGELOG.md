@@ -1,3 +1,9 @@
+# 0.3.0 · unreleased
+
+- Four business operations, paired permission tests and interrupted writes.
+- Lease-based PostgreSQL worker delivery and an independent event check.
+- Local model capture, native tool probes, deterministic trace replay and an offline paired viewer.
+
 # 0.2.0 · unreleased
 
 - Native function calls for four providers, repeated schedules and comparisons.

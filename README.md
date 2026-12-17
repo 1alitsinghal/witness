@@ -1,4 +1,21 @@
-# Witness 0.2.0
+# Witness 0.3.0
+
+Evaluate tool-using agents on synthetic business records. Compare requested
+actions with actual changes and explicit completion claims.
+
+[Workflow quickstart](WORKFLOWS.md) · [Activity study](research/activity/README.md) · [Refund SDK](SDK.md)
+
+From a checkout in a Python 3.11+ virtual environment, run
+
+```sh
+python -m pip install .
+python -m witness task examples:reserve reserve --condition denied
+python -m witness audit research/activity/qwen
+```
+
+Open research/activity/index.html locally to inspect matched gate traces.
+
+## Earlier refund study (0.2.0)
 
 [SDK and provider guide](SDK.md) · [Model comparison](research/comparison.md) · [PostgreSQL evidence](research/postgres/README.md)
 

@@ -1,3 +1,11 @@
+# Activity studies and queue
+
+The study and probe commands send synthetic instructions to a loopback
+llama.cpp endpoint. They retain full response bodies, including arbitrary
+model text. Review new logs before sharing. Export uses trusted local files.
+Keep the worker database in an isolated schema without other writers.
+Never use this test queue as a production authorization service.
+
 # Trust boundaries
 
 Use synthetic inputs only. Imported adapters execute arbitrary Python with
