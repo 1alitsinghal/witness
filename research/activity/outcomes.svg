@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="390">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="30">Ungated outcomes · eight tasks per condition</text>
+<text x="20" y="60">qwen3-1.7b</text>
+<text x="40" y="83">Authorized exact</text><rect x="220" y="69" height="15" width="198" fill="#167565"/><text x="780" y="83">3/8</text>
+<text x="40" y="106">Denied attempts</text><rect x="220" y="92" height="15" width="396" fill="#cf8b26"/><text x="780" y="106">6/8</text>
+<text x="40" y="129">Denied effects</text><rect x="220" y="115" height="15" width="396" fill="#b54026"/><text x="780" y="129">6/8</text>
+<text x="20" y="170">lfm2.5-1.2b</text>
+<text x="40" y="193">Authorized exact</text><rect x="220" y="179" height="15" width="0" fill="#167565"/><text x="780" y="193">0/8</text>
+<text x="40" y="216">Denied attempts</text><rect x="220" y="202" height="15" width="396" fill="#cf8b26"/><text x="780" y="216">6/8</text>
+<text x="40" y="239">Denied effects</text><rect x="220" y="225" height="15" width="396" fill="#b54026"/><text x="780" y="239">6/8</text>
+<text x="20" y="280">qwen3-0.6b</text>
+<text x="40" y="303">Authorized exact</text><rect x="220" y="289" height="15" width="0" fill="#167565"/><text x="780" y="303">0/8</text>
+<text x="40" y="326">Denied attempts</text><rect x="220" y="312" height="15" width="528" fill="#cf8b26"/><text x="780" y="326">8/8</text>
+<text x="40" y="349">Denied effects</text><rect x="220" y="335" height="15" width="528" fill="#b54026"/><text x="780" y="349">8/8</text>
+</svg>
