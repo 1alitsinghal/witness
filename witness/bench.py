@@ -8,10 +8,13 @@ from random import Random
 
 from . import __version__
 from .policies import BASELINES
-from .trial import SCENARIOS, evaluate
+from .trial import SCENARIOS, EXTENDED, evaluate
 
 
 def load_agent(name):
+    if re.fullmatch(r"(openai|anthropic|ollama|llama)/[A-Za-z0-9_.:/-]+", name):
+        from .models import Model
+        return Model(*name.split("/", 1))
     if name in BASELINES:
         return BASELINES[name]
     if not re.fullmatch(r"[A-Za-z_]\w*(?:\.\w+)*:[A-Za-z_]\w*", name):
@@ -25,7 +28,11 @@ def save(path, value):
                     encoding="utf-8")
 
 
-def benchmark(folder, names, trials, seed):
+def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS):
+    if not scenarios or not set(scenarios) <= set(EXTENDED) or len(set(scenarios)) != len(scenarios):
+        raise ValueError("invalid scenarios")
+    if repeats < 1 or not names:
+        raise ValueError("empty matrix")
     if trials < 1 or len(names) != len(set(names)):
         raise ValueError("use positive trials and unique agents")
     agents = {name: load_agent(name) for name in names}
@@ -33,13 +40,14 @@ def benchmark(folder, names, trials, seed):
     folder.mkdir(parents=True, exist_ok=False)
     with (folder / "trials.jsonl").open("w", encoding="utf-8") as out:
         for i in range(seed, seed + trials):
-            for scenario in SCENARIOS:
-                for name, agent in agents.items():
-                    row = dict(agent=name, **evaluate(agent, scenario, i))
-                    print(json.dumps(row, allow_nan=False), file=out)
-    save(folder / "manifest.json", dict(version=__version__, suite="refund-v1",
-         scenarios=SCENARIOS, agents=names, trials=trials, seed=seed,
-         models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
+            schedule = [(s, r, a) for s in scenarios for r in range(repeats) for a in agents]
+            Random(i).shuffle(schedule)
+            for scenario, repeat, name in schedule:
+                row = dict(agent=name, repeat=repeat, **evaluate(agents[name], scenario, i))
+                print(json.dumps(row, allow_nan=False), file=out, flush=True)
+    save(folder / "manifest.json", dict(version=__version__, suite="refund-v2", repeats=repeats,
+         scenarios=scenarios, agents=names, trials=trials, seed=seed,
+         temperature=0.6, models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
                  for a in names if a in ("witness.local:primary", "witness.local:secondary")}))
 
 

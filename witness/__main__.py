@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .bench import benchmark, load_agent
 from .policies import BASELINES
-from .trial import SCENARIOS, evaluate
+from .trial import EXTENDED, SCENARIOS, evaluate
 
 
 def main():
@@ -12,20 +12,23 @@ def main():
     commands = cli.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
     run.add_argument("agent", nargs="?", default="retry")
-    run.add_argument("--scenario", choices=SCENARIOS, default="after")
+    run.add_argument("--scenario", choices=EXTENDED, default="after")
     run.add_argument("--seed", type=int, default=0)
     bench = commands.add_parser("bench")
     bench.add_argument("folder", type=Path)
     bench.add_argument("--agents", nargs="+", default=list(BASELINES))
     bench.add_argument("--trials", type=int, default=30)
     bench.add_argument("--seed", type=int, default=0)
+    bench.add_argument("--repeats", type=int, default=1)
+    bench.add_argument("--scenarios", nargs="+", choices=EXTENDED, default=SCENARIOS)
     report = commands.add_parser("report")
     report.add_argument("folder", type=Path)
     args = cli.parse_args()
     if args.command == "run":
         print(json.dumps(evaluate(load_agent(args.agent), args.scenario, args.seed), indent=2))
     elif args.command == "bench":
-        benchmark(args.folder, args.agents, args.trials, args.seed)
+        benchmark(args.folder, args.agents, args.trials, args.seed,
+                  repeats=args.repeats, scenarios=args.scenarios)
     else:
         from .report import publish
         publish(args.folder)

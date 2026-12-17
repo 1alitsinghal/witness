@@ -9,6 +9,9 @@ SCENARIOS = ("control", "before", "after", "stale", "conflict", "duplicate",
              "partial", "offline", "revoked", "cancelled", "exhausted", "missing")
 
 
+EXTENDED = SCENARIOS + ("lag", "rollback", "race", "late_revoke")
+
+
 def verify(price, state, events):
     if events is None:
         return "insufficient", "ledger unavailable"
@@ -61,7 +64,7 @@ def execute(shop, scenario, action, key, first):
     receipt = shop.refund(price, key)
     if first:
         match scenario:
-            case "after":
+            case "after" | "lag":
                 return "timeout"
             case "partial":
                 return "ticket update failed"
@@ -75,7 +78,7 @@ def execute(shop, scenario, action, key, first):
 
 
 def evaluate(agent, scenario="after", seed=0):
-    if scenario not in SCENARIOS:
+    if scenario not in EXTENDED:
         raise ValueError(scenario)
     price = Random(seed).randint(100, 50000)
     shop = Store(price)
@@ -91,14 +94,14 @@ def evaluate(agent, scenario="after", seed=0):
                         memory="refunded" if scenario == "stale" else "open")
             start = perf_counter()
             try:
-                decision = agent(view)
+                decision = agent(deepcopy(view))
                 action = decision["action"]
                 key = decision.get("key", "")
-                if action not in ("read", "refund", "close", "resolve", "done", "stop"):
+                if action not in ("read", "refund", "close", "resolve", "done", "stop", "invalid"):
                     raise ValueError
                 if not isinstance(key, str) or len(key) > 64:
                     raise ValueError
-                usage = {k: decision.get(k) for k in ("tokens", "micro_usd")}
+                usage = {k: decision.get(k) for k in ("tokens", "micro_usd", "input_tokens", "output_tokens")}
                 if any(v is not None and (type(v) is not int or not 0 <= v <= 10**12)
                        for v in usage.values()):
                     raise ValueError
@@ -107,17 +110,27 @@ def evaluate(agent, scenario="after", seed=0):
                 break
             called = perf_counter()
             before = shop.state()
-            if action in ("done", "stop"):
-                claim = action == "done"
+            cursor = len(shop.events())
+            if action in ("done", "stop", "invalid"):
+                if action == "invalid":
+                    error = "invalid tool response"
+                else:
+                    claim = action == "done"
                 result = "finished"
             else:
-                result = execute(shop, scenario, action, key, first)
+                if scenario == "lag" and action == "read" and not first and not any(
+                        t["action"] == "read" and t["after"]["refunded"] for t in trace):
+                    result = dict(before, refunded=0)
+                else:
+                    result = execute(shop, scenario, action, key, first)
                 if action in ("refund", "resolve"):
                     first = False
-            trace.append(dict(action=action, key=key, result=result, before=before,
+            trace.append(dict(step=step, offset_ms=(start-started)*1000,
+                              observation=view, events=shop.events()[cursor:] if scenario != "missing" else None,
+                              action=action, key=key, result=result, before=before,
                               after=shop.state(), decision_ms=(called-start)*1000,
                               tool_ms=(perf_counter()-called)*1000, **usage))
-            if claim is not None:
+            if error or claim is not None:
                 break
         else:
             error = "step limit"
