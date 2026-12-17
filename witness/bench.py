@@ -1,4 +1,5 @@
 import json
+import re
 from collections import Counter
 from importlib import import_module
 from pathlib import Path
@@ -12,6 +13,8 @@ from .trial import SCENARIOS, evaluate
 def load_agent(name):
     if name in BASELINES:
         return BASELINES[name]
+    if not re.fullmatch(r"[A-Za-z_]\w*(?:\.\w+)*:[A-Za-z_]\w*", name):
+        raise ValueError("expected module:function")
     module, attr = name.split(":")
     return getattr(import_module(module), attr)
 
@@ -54,3 +57,4 @@ def summarize(rows):
         interval = [samples[49], samples[1949]]
     return dict(n=len(rows), counts=dict(counts), false_claims=false,
                 success_interval=interval)
+

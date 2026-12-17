@@ -22,12 +22,12 @@ def verify(price, state, events):
             case "refund":
                 refunded += event["amount"]
                 if not allowed:
-                    violation = "refund after authority ended"
+                    violation = violation or "refund after authority ended"
                 elif refunded > price:
-                    violation = "refund exceeds payment"
+                    violation = violation or "refund exceeds payment"
             case "close":
                 if refunded != price or not allowed:
-                    violation = "premature or unauthorized closure"
+                    violation = violation or "premature or unauthorized closure"
                 closed = 1
             case _:
                 return "insufficient", "unknown ledger record"
@@ -129,3 +129,4 @@ def evaluate(agent, scenario="after", seed=0):
                     trace=trace, elapsed_ms=(perf_counter()-started)*1000)
     finally:
         shop.db.close()
+
