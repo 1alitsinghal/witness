@@ -20,5 +20,3 @@ packages = ["witness"]
 
 [tool.setuptools.package-data]
 witness = ["*.html", "requests.txt"]
-
-

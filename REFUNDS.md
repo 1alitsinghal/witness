@@ -134,4 +134,3 @@ docker run --rm --network none --read-only witness run guarded
 ```
 
 The distribution name is provisional. This checkout has no published release.
-

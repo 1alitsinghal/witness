@@ -84,4 +84,3 @@ B1 tests one decision after a lookup. Earlier work covers [multi-turn activity](
 [refund recovery](REFUNDS.md) and [local model comparisons](research/comparison.md).
 The [changelog](CHANGELOG.md) and [release checklist](HANDOFF.md) distinguish
 local validation from hosted verification.
-
