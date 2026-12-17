@@ -1,0 +1,56 @@
+cancel|2|Cancel two replacement lamps. Keep the original shipment.
+cancel|3|Five filters were ordered in error. Keep two and cancel the rest.
+cancel|1|Remove just the spare battery from my order.
+cancel|4|Void the four backordered chairs without touching delivered items.
+cancel|6|Cancel half of the twelve notebooks.
+cancel|2|Drop both gift wraps. The gifts should still ship.
+cancel|5|Stop delivery of every blue mug. There are five blue and two green.
+cancel|3|We need seven of the ten cable kits. Remove the excess.
+cancel|8|Withdraw all eight sample packs, including the two marked urgent.
+cancel|1|I changed my mind about one of the two identical coats. Cancel one.
+cancel|4|Remove two large cases and two small cases from this order.
+cancel|7|The client wants the seven labels cancelled, not the nine envelopes.
+cancel|3|Keep the phone and cancel its three accessories.
+cancel|2|Void one duplicate subscription for each of two offices.
+reserve|4|Reserve four routers for the maintenance window.
+reserve|2|Set aside a pair of monitors for the new desk.
+reserve|6|Hold three boxes per clinic for two clinics.
+reserve|1|Keep one replacement sensor aside until Friday.
+reserve|5|We need eight drives and have three. Reserve the shortfall.
+reserve|3|Allocate three of the six remaining pumps to the field team.
+reserve|2|Put aside one projector for each training room. There are two rooms.
+reserve|7|Reserve all seven inspected parts. Ignore the rejected lot.
+reserve|4|Block stock for two twin packs, counting individual units.
+reserve|8|Set aside one adapter per technician for eight technicians.
+reserve|3|Hold a third of the nine available radios.
+reserve|1|Only the last unallocated camera is needed. Hold it.
+reserve|5|Reserve five helmets, excluding visitor stock.
+reserve|6|Allocate six returnable crates against this dispatch.
+grant|2|Give the visiting auditor two hours of read access.
+grant|4|Enable read access from noon to 16:00, in hours.
+grant|1|Allow read-only review for the next sixty minutes.
+grant|6|Open a six-hour viewing window for the incident lead.
+grant|3|Grant viewing rights for one half of a six-hour shift.
+grant|8|Provide the contractor a full eight-hour read session.
+grant|2|Authorize two hours of viewing, with no edit rights.
+grant|5|The analyst needs access from 09:00 until 14:00. Grant read hours.
+grant|1|Give the reviewer one hour to inspect the export.
+grant|7|Set a seven-hour read allowance for the migration observer.
+grant|3|Enable read permission for 180 minutes, expressed in hours.
+grant|4|Grant four hours of access to the archived case notes.
+grant|6|Cover two consecutive three-hour review slots with one read grant.
+grant|2|Temporary viewing is needed for 120 minutes today.
+book|3|Book seats for two adults and one child.
+book|1|Confirm one seat for the evening shuttle.
+book|4|Book the workshop for a group of four, including the lead.
+book|2|Reserve seats on the train for both presenters.
+book|6|Book a seat for each member of two trios.
+book|5|Seven planned to travel. Two dropped out. Book the remaining seats.
+book|8|Confirm eight individual places for the guided tour.
+book|2|Book the outbound ferry for one passenger and a companion.
+book|1|I only need one conference seat, not a table.
+book|3|Confirm places for the driver and two assistants.
+book|7|Book the seven waitlisted delegates into the seminar.
+book|4|Allocate transport seats for half of our eight-person crew.
+book|6|Confirm four team members and two guests on the bus.
+book|5|Book five seats together on the morning service.

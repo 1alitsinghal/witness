@@ -19,4 +19,5 @@ witness = "witness.__main__:main"
 packages = ["witness"]
 
 [tool.setuptools.package-data]
-witness = ["*.html"]
+witness = ["*.html", "requests.txt"]
+
