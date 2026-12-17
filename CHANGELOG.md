@@ -1,3 +1,10 @@
+# 0.4.0 · unreleased
+
+- Add matched permission captures, policy replay and independent token checks.
+- Ship the task catalog, an offline Pydantic AI example and a paired viewer.
+- Reject invalid access policies and malformed ledger records. Restrict the
+  task CLI to workflow adapters instead of accepting refund model aliases.
+
 # 0.3.0 · unreleased
 
 - Four business operations, paired permission tests and interrupted writes.
