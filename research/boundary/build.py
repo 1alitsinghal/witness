@@ -14,7 +14,7 @@ def build(root):
     models = {}
     for file in sorted(root.glob("*.jsonl.gz")):
         name = file.name.split(".")[0]
-        panel = "full" if name == "qwen" else "primary"
+        panel = {"qwen":"full","long":"long"}.get(name,"primary")
         rows = list(read(file, panel))
         (root / f"{name}.scores.json").write_text(
             json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf8"
@@ -46,5 +46,5 @@ def build(root):
 
 if __name__ == "__main__":
     for name, result in build(Path(__file__).parent).items():
-        cell = result["cells"]["0-1-64-0"]
+        cell = result["cells"]["0-1-320-0" if name=="long" else "0-1-64-0"]
         print(name, result["audit"], cell["correct"], cell["denied"], cell["paired"])

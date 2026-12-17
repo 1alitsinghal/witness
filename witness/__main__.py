@@ -13,7 +13,7 @@ def main():
     for name in ("capture", "score"):
         parser = commands.add_parser(name)
         parser.add_argument("path", type=Path)
-        parser.add_argument("--panel", choices=("full", "primary"), default="primary")
+        parser.add_argument("--panel", choices=("full", "primary", "long"), default="primary")
         if name == "capture":
             parser.add_argument("model", help="local llama.cpp alias on port 18081")
     task = commands.add_parser("task")

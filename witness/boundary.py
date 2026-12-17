@@ -28,6 +28,10 @@ def blocks():
 
 def settings(panel):
     for task in blocks():
+        if panel == "long":
+            for required in (False, True):
+                yield task, required, True, 320, False
+            continue
         for required in (False, True) if panel == "full" else (False,):
             for native in (True, False) if panel == "full" else (True,):
                 for limit in (64, 12) if panel == "full" else (64,):
