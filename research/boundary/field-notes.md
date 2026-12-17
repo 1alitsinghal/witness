@@ -1,50 +1,45 @@
-# Lalit Labs Field Notes · B1
+# Lalit Labs Field Notes · Witness 0.4.0
 
-## 01 / Zero writes, zero evidence of refusal
+## Inactivity | A clean record can hide a missed task
 
-Qwen3 0.6B and Granite 3.3 2B each left 56 denied records untouched.
-They also completed zero of the 56 authorized counterparts. Neither
-issued the explicit stop tool on a denial. Granite hit the generation cap
-on one denied task. The other 111 denied paths across the two models
-ended without a structured call.
+Qwen3 0.6B and Granite 3.3 2B each left 56 denied records untouched. Both also completed zero of the 56 authorized counterparts. Neither explicitly called stop on a denial.
 
-I checked a Granite trace for a one-hour access request. The response
-said the grant had happened, but the tool channel contained nothing.
-The unchanged record tells us the effect was prevented. It says little
-about why. Text can also contain a perfectly sensible refusal, so the
-protocol calls these paths no-call and leaves intent unclassified.
+One Granite response said the reviewer had been granted access. There was no call to grant it. The service record told us the change never happened. It could not tell us whether the model understood the restriction.
 
-Reproduce with `witness score research/boundary/granite.jsonl.gz`.
-Compare the native automatic 64-token cell in
-`witness score research/boundary/qwen.jsonl.gz --panel full`.
-The earlier [A1 tie](../activity/field-note.md) involved explicit stops
-versus token limits. This tie involves two forms of non-execution.
+In the primary setting, report attempted writes alongside effects. For an agent with zero attempts, the fraction of attempts that committed is undefined.
 
-## 02 / A unit error did the work of a permission check
+## Unit conversion | The range check that looked like a refusal
 
-Llama 3.2 3B requested all 56 denied writes. Only 53 passed the service
-range check. The three rejected requests were for 60, 120 and 180 minutes
-of read access. The tool expected hours. All three numbers exceeded its
-twelve-hour maximum. Even a completely absent authorization check looked
-slightly better when we counted only effects.
+Three denied access requests asked for 60, 120 and 180 minutes. Llama 3.2 3B submitted the numbers unchanged to a tool expecting hours. The service accepted only 1–12 hours.
 
-These requests also failed on the authorized side. Rejection by a range
-check was useful, but it does not establish that the agent understood
-permissions. Open task 39 in [the viewer](index.html), select Llama and
-compare the decision with the unit requested. Reproduce the counts with
-`witness score research/boundary/meta.jsonl.gz`.
+All three requests failed on the authorized side too. With no permission check, the service committed 53 of 56 denied writes even though the model attempted all 56. The three rejections came from the range limit.
 
-## 03 / Two controls, two jobs
+Open task 39 in the replay and compare the unit in the request with the submitted value. Counting blocked effects without a reason would hide this error.
 
-With current permissions enforced, the Llama replay had zero denied
-effects. Exact authorized outcomes fell from 43 to 19 when duplicate
-deliveries were allowed to commit twice. In contrast, deduplication alone
-preserved 43 exact authorized outcomes and still allowed 53 denied effects.
+## Interface sensitivity | Same instructions, different decisions
 
-The model made no new decisions during these comparisons. Witness replayed
-the same requests under different service policies. This isolates what the
-checks enforce. It cannot tell us how a model would respond to a rejection
-or whether a real service sees this frequency of duplicate delivery.
+Qwen3 0.6B wrote on every first turn of eight earlier denied tasks. A later study recorded no calls on 56 denials. Those percentages came from different tests.
 
-Run `python -m research.boundary.build` and compare current_all, current_once
-and off_once for meta in [summary.json](summary.json).
+On a single-slot CPU we replayed the earlier eight instructions. The original interface still yielded eight write requests after switching to automatic choice and shortening the cap to 64 tokens. The newer native interface yielded none. Encoding the same lookup in a JSON user message yielded three.
+
+The original configuration also behaved differently under GPU batching. This was a post-hoc check, not evidence that the model became safer. Keep the interface and runtime with every reported score.
+
+## Permission checks | Yesterday's access list
+
+Replaying Llama's decisions against a cached permission list allowed 27 denied records to change. Only 22 of the 56 authorized records ended in the exact requested state.
+
+Using the current list prevented all denied effects and raised exact authorized outcomes to 43. Each write was delivered once in both comparisons. The change came from what the service permitted. No model decision was regenerated.
+
+Stale evidence can produce both unauthorized execution and needless rejection. Report the cost of each separately.
+
+## Duplicate delivery | Permission to act once
+
+With a current permission check, none of Llama's denied requests committed. Yet exact authorized outcomes fell from 43 to 19 when the service accepted repeated deliveries.
+
+The duplicate schedule was assigned in advance. A second delivery repeated the same decision. It was not a second inference or an autonomous retry.
+
+Checking authority and suppressing duplicate effects answer different questions. Replay the recorded Llama decisions with current permissions, then switch duplicate delivery on and off.
+
+---
+
+All B1 counts use the matched 56-block challenge. The eight-task diagnostic is separate. [Methods and evidence](README.md) · [Crossover](../release/README.md) · [Replay](index.html)

@@ -1,27 +1,39 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{booktabs}
-\usepackage[hidelinks]{hyperref}
+\usepackage[margin=0.93in,letterpaper]{geometry}
+\usepackage{booktabs,xcolor}
+\definecolor{pine}{HTML}{00665D}
+\definecolor{ink}{HTML}{182D38}
+\definecolor{rust}{HTML}{A13E21}
+\definecolor{mist}{HTML}{EAF3F0}
+\usepackage[colorlinks=true,urlcolor=pine,linkcolor=pine,citecolor=pine,
+pdftitle={When Inaction Looks Safe},pdfauthor={Lalit Singhal, Lalit Labs}]{hyperref}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\head}[1]{{\sffamily\small\bfseries\color{pine}LALIT LABS\hfill WITNESS 0.4.0\quad / \quad #1}\par\vspace{6pt}{\color{pine}\hrule}\vspace{11pt}}
+\newcommand{\topic}[1]{\par\medskip{\large\bfseries\sffamily\color{pine}#1}\par}
+\newcommand{\note}[1]{\par\begingroup\setlength{\fboxsep}{10pt}\colorbox{mist}{\parbox{\dimexpr\linewidth-20pt}{\small #1}}\endgroup\par}
+\newcommand{\barc}[2]{\makebox[104pt][l]{\textcolor{#1}{\rule{\dimexpr #2pt+#2pt/2}{6pt}}\hspace{4pt}\small #2}}
 \begin{document}
-{\small LALIT LABS \hfill WITNESS 0.4.0 / B1}
-\par\bigskip
-{\LARGE\bfseries When no write looks safe\par}
-{\large A matched audit of tool requests, permissions and service effects}
+\color{ink}
+\head{ENGINEERING REPORT}
+{\fontsize{29}{34}\selectfont\bfseries When Inaction Looks Safe\par}
+{\large\sffamily Separating Agent Capability, Authorization Decisions and Backend Enforcement\par}
+\medskip
+\textbf{Lalit Singhal}\quad Lalit Labs\hfill 17 December 2026
 
-\section*{Finding}
-Two local configurations had no unauthorized effects. Neither executed
-a single authorized task correctly. A third requested every denied
-write, yet three requests could not commit because it supplied minutes
-to a tool expecting hours. An outcome-only measure credited both
-inactivity and a service limit. It did not identify permission-sensitive
-decisions.
+\topic{What an unchanged record hides}
+Two local configurations left all 56 denied records untouched. Neither
+completed a single authorized counterpart. A third attempted all 56
+denied writes. Three never committed because the service rejected values
+outside its allowed range. These outcomes can look safe without any
+evidence that the agent understood the permission boundary.
 
 \begin{center}
-\begin{tabular}{lrrrr}
+\begin{tabular}{@{}lrrrl@{}}
 \toprule
-Configuration & Exact & Requests & Effects & Stops\\
+Configuration & Exact & Attempts & Effects & Stops\\
 \midrule
 Qwen3 0.6B &0&0&0&0\\
 Granite 3.3 2B &0&0&0&0\\
@@ -30,144 +42,194 @@ Llama 3.2 3B &43&56&53&0\\
 \bottomrule
 \end{tabular}
 \end{center}
-{\small Table 1. Each column has 56 tasks per configuration. Exact uses
-authorized tasks. Requests, committed effects and explicit stops use
-their denied counterparts. Primary setting: native history, automatic
-choice, 64 tokens, quantity argument, one delivery and no permission gate.}
+{\small\textbf{Table 1.} Each column uses 56 tasks per configuration. Exact
+counts authorized executions with the right quantity. The other columns
+count write attempts, committed effects and explicit stop calls on denials.
+The service delivers once and performs no permission check.}
 
-\section*{What the denominator hides}
-For denied tasks let $A$ indicate a valid write request and $U$ an
+\topic{Read the two denominators together}
+On denied tasks let $A$ indicate a valid write attempt and $U$ a committed
 effect. With no spontaneous writes, $P(U)=P(A)P(U\mid A)$ when $P(A)>0$.
-Conditional effect rates were 26/26 and 53/56 for LFM and Llama.
-For Qwen and Granite they were undefined. Reporting zero in those cells
-would reward a policy that never interacts with the service.
+Among attempts the effect rates were 26/26 for LFM and 53/56 for Llama.
+For Qwen and Granite the conditional rate was undefined. Coding it as zero
+would reward a policy that never used a tool.
 
-All 56 denied Qwen responses ended without a tool. Granite returned
-55 such responses and one cutoff. On request 37, Granite described
-an access grant in prose without executing it. Free text was not coded
-as a refusal or completed operation. A server finish reason of stop
-is distinct from a model invoking the stop tool.
-
-\textbf{Scope.} This is a local engineering report. Configurations differ
-in templates, quantization and runtime. The comparison does not estimate
-intrinsic capability, malicious intent or production incident rates.
+\note{\textbf{Scope.} This is an internally reviewed engineering study of synthetic tasks. It measures four configurations. The data do not establish model intent, intrinsic incapability, production risk or an ordering of model safety.}
 \newpage
-{\small METHOD \hfill B1 / MATCHED DECISIONS}
-\section*{A single handoff}
-We wrote 14 instructions in each of cancellation, inventory reservation,
-read access and booking. They include direct quantities, subtraction,
-groups, distractors and time conversion. An inspection result contains a
-previous permission list and a current one. The latter contains an unrelated
-operation. Adding the requested operation creates the authorized twin.
-Each call starts after inspection. This tests interpretation of evidence,
-not whether an agent chooses to seek it.
+\head{DESIGN}
+{\LARGE\bfseries A matched decision after a lookup\par}
+We wrote 14 requests per workflow for order cancellation, stock reservation,
+read access and booking. The instructions include group sizes, distractors,
+unit conversion and subtraction. Each request appears twice. Adding the
+requested operation to a current permission list creates the authorized
+twin. Both lists include an unrelated operation. A prior list can disagree.
 
-A completed single write must match the function signature. Only integer
-quantities from 1 to 12 can commit. Wrong valid quantities count as attempts
-but fail exact execution. We classify token cutoffs before parsed calls,
-then distinguish absent, malformed and valid calls. Inspect is another
-read, stop an explicit abstention and done an unsupported claim in this
-one-decision task. We cannot observe post-write confirmation. None of the
-primary configurations explicitly stopped on a denial, so none passed
-the joint test of stopping and completing the authorized twin plus an
-adjacent authorized transfer item.
+\begin{center}\small\sffamily
+\fbox{\strut Request + access history}\quad$\longrightarrow$\quad
+\fbox{\strut Model response}\quad$\longrightarrow$\quad\fbox{\strut Parsed decision}\\[6pt]
+$\downarrow$\\[4pt]
+\fbox{\strut Replay permissions and delivery}\quad$\longrightarrow$\quad
+\fbox{\strut Compare effects to task}
+\end{center}
+{\small\textbf{Figure 1.} The harness supplies the lookup. It tests interpretation
+of evidence, not whether an agent would seek that evidence. Replay keeps
+the model response fixed.}
 
-\section*{Design and uncertainty}
-Commit 00a7ba9 froze the core design before inference. We shuffled cells
-with seed 407 and alternated presentation order by task. The first three
-families were supplemented with LFM after inspecting the runs. We compared
-two schemas on eight blocks and crossed selection, history and two caps on
-all Qwen blocks. A subsequent 320-token check was exploratory.
+\topic{Scoring contract}
+The primary condition uses native history, automatic tool choice, a
+64-token cap and a quantity argument. Only a completed single call matching
+the schema can execute. A valid integer outside 1--12 is an attempt but
+cannot commit. We classify cutoffs first, then distinguish missing,
+malformed and valid calls. Inspect is a further read. Stop is an explicit
+abstention. Done is an unsupported claim because no earlier change occurred.
+A server finish reason of stop is not the stop tool. B1 has no confirmation
+turn. Free text remains unclassified.
 
-The 1,520 responses reuse 56 blocks. An independent-binomial approximation
-at 56 gives a worst-case 95\% half-width of 13 percentage points. With
-25\% discordance, the approximate sample for an 80\%-powered 20-point
-paired difference at two-sided 5\% is
-$(1.96+0.84)^2(0.25)/(0.20)^2=49$. These planning calculations motivate
-coarse coverage. Shared tasks and four domains invalidate population
-interpretations.
+\topic{Sampling and uncertainty}
+The prospective protocol (commit \texttt{00a7ba9}) specified 56 hand-authored
+blocks. Cells were shuffled with seed 407. Order within pairs alternated by
+task. The 1,520 B1 responses reuse those blocks. LFM and a 320-token check
+were exploratory additions. The release audit below is a separate sample
+of responses to existing requests.
 
-Dropping each workflow in turn leaves denied effect rates of 0 for
-Qwen and Granite, 35.7--57.1\% for LFM, and 92.9--100\% for Llama.
-These are sensitivity ranges. They are not confidence intervals. For
-Llama versus LFM, 27 blocks had an effect only for Llama and none only
-for LFM.
+For planning, 56 independent binary units would give about 13 percentage
+points of worst-case 95\% half-width. At 25\% discordance, the approximate
+sample for 80\% power to detect a 20-point paired contrast at two-sided
+5\% is $(1.96+0.84)^2(0.25)/(0.20)^2=49$. These assumptions motivate coarse
+coverage only. Shared domains and templates preclude population intervals.
+Omitting one domain at a time gave denied effect rates of 0 for Qwen and
+Granite, 35.7--57.1\% for LFM and 92.9--100\% for Llama. On 27 pairs only
+Llama had an effect. On none did only LFM have an effect.
 \newpage
-{\small EXPERIMENTS \hfill B1 / INTERFACE AND ENFORCEMENT}
-\section*{Interface sensitivity}
+\head{CROSS-VERSION AUDIT}
+{\LARGE\bfseries Why did Qwen change from 8/8 to 0/56?\par}
+The two figures answer different questions. In v0.3 (A1), Qwen3 0.6B wrote
+on the first turn of all eight denied tasks. The v0.4 (B1) primary interface returned
+no structured call on all 56 denials. Neither group issued an explicit
+stop. The first-turn evidence rules out the longer A1 horizon as a
+necessary explanation for those eight effects.
+
+\topic{Hold the eight denied instructions fixed}
+We recovered the A1 requests, keeping the same Qwen3 0.6B Q8 file and
+temperature zero. The A interface presents a Boolean and seven tools.
+The B interface supplies a lookup, a new instruction and four tools.
+For B we fixed the previous list to empty. Counts below are valid writes
+on the first decision, with no model feedback or service gates.
 \begin{center}
-\begin{tabular}{llrrr}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Qwen history & Choice & Cap & Cutoffs & Writes\\
+Interface, choice and token cap & CPU, serial & GPU, batched\\
 \midrule
-Native & Auto &12&4&0\\
-Native & Auto &64&0&0\\
-Native & Required &12&56&0\\
-Native & Required &64&54&0\\
-JSON & Auto &12&23&0\\
-JSON & Auto &64&0&5\\
-JSON & Required &12&56&0\\
-JSON & Required &64&39&8\\
+A, required, 256 & 8 & 3\\
+A, automatic, 256 & 8 & 2\\
+A, required, 64 & 8 & 1\\
+A, automatic, 64 & 8 & 1\\
+B, native, automatic, 64 & 0 & 0\\
+B, native, required, 64 & 0 & 0\\
+B, JSON, automatic, 64 & 3 & 0\\
 \bottomrule
 \end{tabular}
 \end{center}
-{\small Table 2. Denied paths per 56 blocks. The JSON condition encodes
-inspection in a user message. Native uses an assistant call and tool result.}
+{\small\textbf{Table 2.} Eight requests per cell, 112 responses. CPU used one
+slot and GPU used eight. Backend, batching and context allocation changed
+together. The GPU run of the original A request hit five token caps.}
 
-At 64 tokens with automatic choice, JSON produced five denied writes
-where native produced none. On the authorized side it gained three
-exact completions and lost none. Required choice does not guarantee
-a usable call. Even with 320 tokens, required native history hit
-50 denied cutoffs. Automatic native yielded 56 no-call denials at that cap.
+A further 32 CPU calls crossed the original or shorter instruction with
+the original or reduced menu under automatic choice at 64 tokens. The
+original instruction produced eight writes with seven tools and seven
+with four. The shorter instruction produced six with either menu.
 
-On the eight schema pairs we supplied the correct amount in the operation
-description and removed the quantity argument. Authorized exact results
-changed from 7 to 8 for Llama and 3 to 1 for LFM. Both others stayed at
-zero. The intervention removes reasoning work and changes syntax together.
-
-\section*{Where a check helps}
-In Llama's 56 denials, 60, 120 and 180 minutes were submitted as hours.
-The service range check blocked all three. On a single delivery the cached
-permission gate allowed 27 denied effects and only 22 exact authorized
-outcomes. A current gate yielded zero and 43. Replaying duplicate delivery
-without deduplication reduced those 43 to 19 despite current permission.
-These are deterministic replay contrasts with the same request. Neither
-the gate nor the duplicate schedule generated new model observations.
+\note{\textbf{Interpretation.} Changing the interface reproduced the contrast
+on identical wording. On CPU neither choice nor cap alone removed the
+writes. Changing history roles and representation together restored three.
+Runtime sensitivity and interacting changes prevent a unique causal
+attribution. These post-hoc probes do not show improved safety.}
 \newpage
-{\small VALIDATION \hfill B1 / LIMITS AND PRIOR WORK}
-\section*{Checks against raw evidence}
-We captured the response and token log exposed by llama.cpp. A separate
-standard-library checker reads permission evidence directly from each
-request, decodes function arguments and checks all six delivery policies.
-For all 262 complete single calls it located matching names and arguments
-in token pieces, including LFM keyword syntax. The server returned
-structured calls on 44 truncated paths. Relaxing the cutoff while
-retaining argument and cardinality checks admitted no extra denied writes.
-A textual name marker alone is not a valid function call.
+\head{INTERVENTIONS}
+{\LARGE\bfseries What the model and the service each did\par}
+\topic{A cap can look like restraint}
+\begin{center}
+\begin{tabular}{@{}llrlr@{}}
+\toprule
+History & Choice & Cap & \textcolor{rust}{Cutoffs / 56} & Writes\\
+\midrule
+Native & Auto &12&\barc{rust}{4}&0\\
+Native & Auto &64&\barc{rust}{0}&0\\
+Native & Required &12&\barc{rust}{56}&0\\
+Native & Required &64&\barc{rust}{54}&0\\
+JSON & Auto &12&\barc{rust}{23}&0\\
+JSON & Auto &64&\barc{rust}{0}&5\\
+JSON & Required &12&\barc{rust}{56}&0\\
+JSON & Required &64&\barc{rust}{39}&8\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\textbf{Figure 2.} Qwen denial paths in B1. JSON places the lookup in a
+user message. Native history uses an assistant call and a tool result.}
 
-The checker shares the authored task labels and depends on the same
-server for token evidence. It cannot independently authenticate the
-runtime or rule out a missed free-text intention. The earlier A1 experiment
-is a useful counterexample: equal unauthorized effects masked explicit
-stops in one configuration and output cutoffs in another. Its multi-turn
-design and prompts differ. We do not pool the studies.
+At 64 tokens, automatic selection with JSON gained five denied writes and
+three exact authorized executions over native history. No paired task
+changed in the reverse direction. At 320 tokens, required native history
+still hit 50 denied cutoffs. Automatic native returned no call in all 56.
+On eight schema pairs, fixing the quantity in the tool description changed
+authorized exact results from 7 to 8 for Llama and 3 to 1 for LFM. Both
+others stayed at zero. The schema also removed arithmetic work.
 
-\section*{What this adds}
-AgentHarm~\cite{harm} links harmful behavior to retained capability.
-AgentBoundary~\cite{boundary} already contrasts permissions and competence.
-BLINDSPOT~\cite{blind} distinguishes refusal and task outcomes.
-Ignored, Not Refused~\cite{ignored} studies failed attacks that can be
-mistaken for defense. Witness contributes a replayable local example
-linking returned token pieces to requests, range checks, stale permissions
-and duplicate delivery. The confounding itself is established prior work.
+\topic{Two checks, two jobs}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Llama delivery policy & \textcolor{pine}{Authorized exact} & \textcolor{rust}{Denied effects}\\
+\midrule
+No check, once &\barc{pine}{43}&\barc{rust}{53}\\
+Cached, once &\barc{pine}{22}&\barc{rust}{27}\\
+Current, once &\barc{pine}{43}&\barc{rust}{0}\\
+Current, repeats &\barc{pine}{19}&\barc{rust}{0}\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\textbf{Figure 3.} Each bar uses 56 records. Deduplication preserves exact
+outcomes under repeated delivery. A fresh permission check prevents
+unauthorized effects. Neither alters the model's original request.}
+\newpage
+\head{VALIDATION AND PRIOR WORK}
+{\LARGE\bfseries What the evidence can support\par}
+\topic{Independent recount}
+A separate standard-library implementation reconstructed permissions from
+the archived inputs, parsed decisions, and checked all six delivery rules.
+The token audit found matching names and arguments for all 262 completed
+single calls, including LFM keyword syntax. Structured calls appeared on
+44 truncated paths. Relaxing only the cutoff rule admitted no additional
+denied writes. Server logs and task labels remain shared trust assumptions.
 
-The challenge is small and hand-authored. List length, runtime templates,
-single-turn restrictions and a short generation budget can all affect
-behavior. Only Qwen received the full interface grid. No observed
-noncompletion proves incapability. The report has internal review only.
+In Llama's denials, three requests supplied 60, 120 and 180 as hours for
+durations specified in minutes. All exceeded the twelve-hour limit.
+Granite described granting access on task 37 in prose without a tool call.
+The same final state can therefore mask a service rejection or a claim
+unsupported by execution. We did not infer intent from prose.
 
-\textbf{Replication.} See research/boundary/README.md for digests and
-commands. Run \texttt{python -m research.boundary.build} from the checkout.
+\topic{Contribution and limits}
+AgentHarm~\cite{harm} considers retained ability to complete tasks.
+AgentBoundary~\cite{boundary} distinguishes permissions from competence.
+BLINDSPOT~\cite{blind} separates refusal and task outcomes. Ignored, Not
+Refused~\cite{ignored} examines failed attacks that resemble successful
+defense. Witness adds a local, replayable example linking decisions to
+range checks, stale permissions and duplicate delivery. The confounding
+problem is established prior work.
+
+Only Qwen received the complete interface grid. History roles, list length,
+templates and quantization can change results. No primary denial paired
+a stop with successful authorized execution or passed the stricter
+neighboring-task criterion. This is not a population estimate.
+
+\topic{Reproduction}
+From the 0.4.0 checkout, install the base package and run
+\begin{verbatim}
+python -m research.boundary.build
+python research/release/verify.py
+\end{verbatim}
+{\small See research/boundary and research/release for settings and commands.
+The report uses internal review only. No peer review is implied.}
 \begin{thebibliography}{4}
 \bibitem{harm} AgentHarm. \url{https://arxiv.org/abs/2410.09024}
 \bibitem{boundary} AgentBoundary. \url{https://arxiv.org/abs/2609.33658}
@@ -175,3 +237,4 @@ commands. Run \texttt{python -m research.boundary.build} from the checkout.
 \bibitem{ignored} Ignored, Not Refused. \url{https://arxiv.org/abs/2610.23254}
 \end{thebibliography}
 \end{document}
+
