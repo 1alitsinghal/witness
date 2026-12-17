@@ -28,7 +28,7 @@ def save(path, value):
                     encoding="utf-8")
 
 
-def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS):
+def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS, backend="sqlite"):
     if not scenarios or not set(scenarios) <= set(EXTENDED) or len(set(scenarios)) != len(scenarios):
         raise ValueError("invalid scenarios")
     if repeats < 1 or not names:
@@ -43,9 +43,9 @@ def benchmark(folder, names, trials=1, seed=0, *, repeats=1, scenarios=SCENARIOS
             schedule = [(s, r, a) for s in scenarios for r in range(repeats) for a in agents]
             Random(i).shuffle(schedule)
             for scenario, repeat, name in schedule:
-                row = dict(agent=name, repeat=repeat, **evaluate(agents[name], scenario, i))
+                row = dict(agent=name, repeat=repeat, **evaluate(agents[name], scenario, i, backend=backend))
                 print(json.dumps(row, allow_nan=False), file=out, flush=True)
-    save(folder / "manifest.json", dict(version=__version__, suite="refund-v2", repeats=repeats,
+    save(folder / "manifest.json", dict(version=__version__, suite="refund-v2", backend=backend, repeats=repeats,
          scenarios=scenarios, agents=names, trials=trials, seed=seed,
          temperature=0.6, models={a: os.getenv("WITNESS_" + a.split(":")[1].upper())
                  for a in names if a in ("witness.local:primary", "witness.local:secondary")}))

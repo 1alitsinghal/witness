@@ -21,14 +21,16 @@ def main():
     bench.add_argument("--seed", type=int, default=0)
     bench.add_argument("--repeats", type=int, default=1)
     bench.add_argument("--scenarios", nargs="+", choices=EXTENDED, default=SCENARIOS)
+    for parser in (run, bench):
+        parser.add_argument("--backend", choices=("sqlite", "postgres"), default="sqlite")
     report = commands.add_parser("report")
     report.add_argument("folder", type=Path)
     args = cli.parse_args()
     if args.command == "run":
-        print(json.dumps(evaluate(load_agent(args.agent), args.scenario, args.seed), indent=2))
+        print(json.dumps(evaluate(load_agent(args.agent), args.scenario, args.seed, backend=args.backend), indent=2))
     elif args.command == "bench":
         benchmark(args.folder, args.agents, args.trials, args.seed,
-                  repeats=args.repeats, scenarios=args.scenarios)
+                  repeats=args.repeats, scenarios=args.scenarios, backend=args.backend)
     else:
         from .report import publish
         publish(args.folder)

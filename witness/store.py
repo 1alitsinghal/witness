@@ -16,6 +16,12 @@ class Store:
         self.db.execute("INSERT INTO account VALUES (?,0,0)", (price,))
         self.db.commit()
 
+    def close(self):
+        self.db.close()
+
+    def transaction(self):
+        return self.db
+
     def state(self):
         row = self.db.execute("SELECT * FROM account").fetchone()
         return dict(zip(("paid", "refunded", "closed"), row))
