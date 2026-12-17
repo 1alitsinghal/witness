@@ -15,7 +15,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}input{flex:1;acce
 <header><b>LALIT LABS / WITNESS</b><small>REFUND V1 · RECORDED TRIALS</small></header>
 <h1>Did the refund go through?</h1>
 <p>Compare what the agent heard with what the store committed. All amounts are in cents.</p>
-<nav><label>Policy <select id=agent></select></label><label>Fault <select id=fault></select></label><label>Seed <select id=seed></select></label></nav>
+<nav><label>Policy <select id=agent></select></label><label>Fault <select id=fault></select></label><label>Seed <select id=seed></select></label><label>Repeat <select id=repeat></select></label></nav>
 <article><b id=status></b><p id=stats></p>
 <footer><button id=prev aria-label=Previous>←</button><input id=step type=range min=0 value=0 aria-label="Decision index"><button id=next aria-label=Next>→</button></footer>
 <section><div><h2 id=call></h2><pre id=response></pre></div><div><h2>Account change</h2><pre id=change></pre></div></section>
@@ -24,15 +24,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}input{flex:1;acce
 <script>
 const rows=__DATA__, el=id=>document.getElementById(id), fmt=x=>JSON.stringify(x,null,2)
 let row,url
-for(const [id,key] of [['agent','agent'],['fault','scenario'],['seed','seed']]){
+for(const [id,key] of [['agent','agent'],['fault','scenario'],['seed','seed'],['repeat','repeat']]){
  const menu=el(id)
- for(const v of new Set(rows.map(r=>r[key])))menu.add(new Option(v,v))
+ for(const v of new Set(rows.map(r=>r[key]??0)))menu.add(new Option(v,v))
  menu.onchange=select
 }
 if(rows.some(r=>r.scenario==='after'))el('fault').value='after'
 function select(){
  const group=rows.filter(r=>r.agent===el('agent').value&&r.scenario===el('fault').value)
- row=group.find(r=>String(r.seed)===el('seed').value)
+ row=group.find(r=>String(r.seed)===el('seed').value&&String(r.repeat??0)===el('repeat').value)
  el('stats').textContent=group.filter(r=>r.verdict==='success').length+' / '+group.length+' verified successes for this policy and fault'
  el('step').max=Math.max(0,row.trace.length-1)
  el('step').value=0
@@ -46,7 +46,7 @@ function select(){
 function draw(){
  const i=Number(el('step').value), t=row.trace[i]
  el('call').textContent=t?(i+1)+' / '+row.trace.length+' · '+t.action:'No decision'
- el('response').textContent=t?fmt(t.result)+'\nTool '+t.tool_ms.toFixed(3)+' ms':row.error
+ el('response').textContent=t?fmt(t.result)+'\nTool '+t.tool_ms.toFixed(3)+' ms'+'\nDecision '+t.decision_ms.toFixed(2)+' ms'+'\nTokens '+(t.tokens??'unknown')+' / micro USD '+(t.micro_usd??'unknown'):row.error
  el('change').textContent=t?Object.keys(t.before).map(k=>k+'   '+t.before[k]+' → '+t.after[k]).join('\n'):''
 }
 el('step').oninput=draw

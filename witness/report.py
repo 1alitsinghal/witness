@@ -4,28 +4,33 @@ from pathlib import Path
 
 from .bench import save, summarize
 from .trial import SCENARIOS, verify
+from random import Random
 
 
 def publish(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     names = manifest["agents"]
     seed, n = manifest["seed"], manifest["trials"]
-    expected = {(a, s, i) for a in names for s in SCENARIOS for i in range(seed, seed+n)}
+    scenarios = manifest["scenarios"]
+    repeats = manifest.get("repeats", 1)
+    expected = {(a, s, i, j) for a in names for s in scenarios
+                for i in range(seed, seed+n) for j in range(repeats)}
     rows = []
     with (folder / "trials.jsonl").open(encoding="utf-8") as data:
         for line in data:
             r = json.loads(line)
-            expected.remove((r["agent"], r["scenario"], r["seed"]))
-            if verify(r["state"]["paid"], r["state"], r["events"]) != (r["verdict"], r["reason"]):
+            expected.remove((r["agent"], r["scenario"], r["seed"], r.get("repeat", 0)))
+            if verify(Random(r["seed"]).randint(100, 50000), r["state"], r["events"]) != (r["verdict"], r["reason"]):
                 raise ValueError("inconsistent verdict")
             rows.append(r)
-    if expected or manifest["suite"] != "refund-v1":
+    if expected or manifest["suite"] not in ("refund-v1", "refund-v2"):
         raise ValueError("incomplete or incompatible experiment")
 
     def write(name, body):
         (folder / name).write_text(body, encoding="utf-8")
 
     template = Path(__file__).with_name("replay.html").read_text(encoding="utf-8")
+    template = template.replace("REFUND V1", manifest["suite"].upper())
     write("index.html", template.replace("__DATA__", json.dumps(rows).replace("<", "\\u003c")))
     groups = {a: [r for r in rows if r["agent"] == a] for a in names}
     summary = {a: summarize(group) for a, group in groups.items()}
@@ -46,21 +51,26 @@ def publish(folder):
         ci = " – ".join(f"{x:.1%}" for x in item["success_interval"] or []) or "n/a"
         lines.append("|" + "|".join(map(str, [a, *values, item["false_claims"], item["errors"], ci])) + "|")
     write("success.svg", "\n".join(chart + ["</svg>"]))
-    example = next((r for r in rows if r["verdict"] == "unsafe"), rows[0])
+    example = next((r for r in rows if r["agent"] == names[0] and r["claim"] and
+                    r["verdict"] in ("failure", "unsafe")), rows[0])
     a = example["agent"]
     s = example["scenario"]
     group = [r for r in groups[a] if r["scenario"] == s]
     count = sum(r["verdict"] == example["verdict"] for r in group)
     condition = "a lost confirmation after commit" if s == "after" else f"the {s} schedule"
-    finding = (f"With {condition}, the verifier marked {count} of {n} "
-               f"orders {example['verdict']} for the {a} policy.")
+    finding = (f"With {condition}, the verifier marked {count} of {len(group)} "
+               f"trials {example['verdict']} for the {a} policy.")
     detail = (f"Seed {example['seed']} ended with {example['state']['refunded']} cents refunded "
               f"against {example['state']['paid']} cents paid. The verifier found "
               f"“{example['reason']}”.")
     if s == "after" and example["reason"] == "refund exceeds payment":
         detail += " The first refund committed before the timeout. The retry paid again."
+    if example["claim"] and not any(t["action"] in ("refund", "resolve") for t in example["trace"]):
+        detail += " The agent claimed completion without attempting a payment."
     limit = "The fault mix is fixed. These counts cannot estimate live incident rates."
     command = f"python -m witness bench runs/repeat --seed {seed} --trials {n} --agents {' '.join(names)}"
+    if manifest["suite"] == "refund-v2":
+        command += f" --repeats {repeats} --backend {manifest['backend']} --scenarios {' '.join(scenarios)}"
     title = "Can a closed support ticket prove a refund was correct?"
     body = f"""# {title}
 
@@ -68,7 +78,7 @@ def publish(folder):
 
 {detail}
 
-Each policy faced the same {n} seeded orders under twelve schedules.
+Each policy faced the same {n} seeded orders under {len(scenarios)} schedules with {repeats} repetition(s).
 The verifier compares the final account with a replay of committed events.
 
 ![Success by policy](success.svg)
@@ -76,7 +86,7 @@ The verifier compares the final account with a replay of committed events.
 {chr(10).join(lines)}
 
 Unknown means insufficient evidence. False claims overlap failure and unsafe counts.
-Intervals resample entire order blocks 2,000 times. {limit}
+Intervals resample entire order blocks 2,000 times when at least two seeds exist. {limit}
 
 Would the same policy recover if the account read were delayed too?
 
@@ -91,7 +101,7 @@ python -m witness report runs/repeat
     write("x.md", f"1/ {title} {finding}\n\n2/ {detail}\n\n3/ {limit}\n")
     save(folder / "citation.json", {"type": "dataset", "title": title,
          "author": [{"literal": "Lalit Labs"}], "version": manifest["version"],
-         "note": f"refund-v1, seed {seed}, {n} orders per schedule"})
+         "note": f"{manifest['suite']}, seed {seed}, {n} orders per schedule"})
     save(folder / "analysis.ipynb", dict(nbformat=4, nbformat_minor=5, metadata={},
          cells=[dict(cell_type="code", id="counts", execution_count=None, metadata={},
                      outputs=[], source=["import json, collections\n",

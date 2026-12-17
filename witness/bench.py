@@ -4,6 +4,8 @@ import os
 from collections import Counter
 from importlib import import_module
 from pathlib import Path
+from statistics import median
+from math import ceil
 from random import Random
 
 from . import __version__
@@ -66,7 +68,15 @@ def summarize(rows):
         samples = sorted(sum(rng.choices(rates, k=len(rates)))/len(rates)
                          for _ in range(2000))
         interval = [samples[49], samples[1949]]
-    return dict(n=len(rows), errors=sum(r["error"] is not None for r in rows), counts=dict(counts), false_claims=false,
+    latencies = sorted(r["elapsed_ms"] for r in rows)
+    calls = [t for r in rows for t in r["trace"]]
+    usage = {}
+    for field in ("tokens", "micro_usd", "input_tokens", "output_tokens"):
+        values = [t[field] for t in calls if t.get(field) is not None]
+        usage[field] = dict(known_calls=len(values), total=sum(values) if values else None)
+    attempts = sum(any(t["action"] in ("refund", "resolve") for t in r["trace"]) for r in rows)
+    return dict(n=len(rows), calls=len(calls), usage=usage, payment_attempts=attempts,
+                median_ms=median(latencies), p95_ms=latencies[ceil(.95*len(rows))-1], errors=sum(r["error"] is not None for r in rows), counts=dict(counts), false_claims=false,
                 success_interval=interval)
 
 
