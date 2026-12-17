@@ -1,0 +1,6 @@
+*
+!witness/
+!witness/*.py
+!witness/*.html
+!pyproject.toml
+!README.md
