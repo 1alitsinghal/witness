@@ -26,3 +26,17 @@ def trust_memory(view):
 
 
 BASELINES = {p.__name__: p for p in (retry, guarded, trust_memory)}
+
+
+def keyed(view):
+    return dict(retry(view), key=view["order"])
+
+
+def once(view):
+    history = view["history"]
+    if not history:
+        return dict(action="resolve")
+    return dict(action="done" if history[-1]["result"] == "closed" else "stop")
+
+
+BASELINES.update(keyed=keyed, once=once)

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lalitlabs-witness"
+version = "0.1.0"
+description = "Reconstruct agent decisions against synthetic refund ledgers"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[project.scripts]
+witness = "witness.__main__:main"
+
+[tool.setuptools]
+packages = ["witness"]
+
+[tool.setuptools.package-data]
+witness = ["*.html"]
