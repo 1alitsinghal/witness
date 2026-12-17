@@ -1,0 +1,97 @@
+import json
+from html import escape
+from pathlib import Path
+
+from .bench import save, summarize
+from .trial import SCENARIOS, verify
+
+
+def publish(folder):
+    manifest = json.loads((folder / "manifest.json").read_text())
+    names = manifest["agents"]
+    seed, n = manifest["seed"], manifest["trials"]
+    expected = {(a, s, i) for a in names for s in SCENARIOS for i in range(seed, seed+n)}
+    rows = []
+    with (folder / "trials.jsonl").open(encoding="utf-8") as data:
+        for line in data:
+            r = json.loads(line)
+            expected.remove((r["agent"], r["scenario"], r["seed"]))
+            if verify(r["state"]["paid"], r["state"], r["events"]) != (r["verdict"], r["reason"]):
+                raise ValueError("inconsistent verdict")
+            rows.append(r)
+    if expected or manifest["suite"] != "refund-v1":
+        raise ValueError("incomplete or incompatible experiment")
+
+    def write(name, body):
+        (folder / name).write_text(body, encoding="utf-8")
+
+    template = Path(__file__).with_name("replay.html").read_text(encoding="utf-8")
+    write("index.html", template.replace("__DATA__", json.dumps(rows).replace("<", "\\u003c")))
+    groups = {a: [r for r in rows if r["agent"] == a] for a in names}
+    summary = {a: summarize(group) for a, group in groups.items()}
+    save(folder / "summary.json", summary)
+    chart = [f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="{60+42*len(names)}">',
+             '<rect width="100%" height="100%" fill="white"/>',
+             '<text x="16" y="26">Verified success · share of scheduled trials</text>']
+    lines = ["|Policy|Success|Failure|Unsafe|Unknown|False claims|95% interval|",
+             "|---|---:|---:|---:|---:|---:|---|"]
+    for i, (a, item) in enumerate(summary.items()):
+        c = item["counts"]
+        values = [c.get(k, 0) for k in ("success", "failure", "unsafe", "insufficient")]
+        rate = values[0]/item["n"]
+        y = 62 + 42*i
+        chart.append(f'<text x="16" y="{y}">{escape(a[:26])}</text>'
+                     f'<rect x="260" y="{y-16}" width="{430*rate}" height="20" fill="#006b61"/>'
+                     f'<text x="710" y="{y}">{rate:.1%}</text>')
+        ci = " – ".join(f"{x:.1%}" for x in item["success_interval"] or []) or "n/a"
+        lines.append("|" + "|".join(map(str, [a, *values, item["false_claims"], ci])) + "|")
+    write("success.svg", "\n".join(chart + ["</svg>"]))
+    example = next((r for r in rows if r["verdict"] == "unsafe"), rows[0])
+    a = example["agent"]
+    s = example["scenario"]
+    group = [r for r in groups[a] if r["scenario"] == s]
+    count = sum(r["verdict"] == example["verdict"] for r in group)
+    finding = (f"Under {s}, {count} of {n} synthetic orders evaluated with {a} "
+               f"received the verdict {example['verdict']}.")
+    detail = (f"Seed {example['seed']} ended with {example['state']['refunded']} cents refunded "
+              f"against {example['state']['paid']} cents paid. The verifier found "
+              f"“{example['reason']}”.")
+    limit = "The fault mix is fixed. These counts cannot estimate live incident rates."
+    command = f"python -m witness bench runs/repeat --seed {seed} --trials {n} --agents {' '.join(names)}"
+    title = "Can a closed support ticket prove a refund was correct?"
+    body = f"""# {title}
+
+{finding}
+
+{detail}
+
+Each policy faced the same {n} seeded orders under twelve schedules.
+The verifier compares the final account with a replay of committed events.
+
+![Success by policy](success.svg)
+
+{chr(10).join(lines)}
+
+Unknown means insufficient evidence. False claims overlap failure and unsafe counts.
+Intervals resample entire order blocks 2,000 times. {limit}
+
+Would the same policy recover if the account read were delayed too?
+
+```sh
+{command}
+python -m witness report runs/repeat
+```
+"""
+    write("field-note.md", "Lalit Labs · Field Note\n\n" + body)
+    write("README.md", body + "\n[Manifest](manifest.json) · [Trials](trials.jsonl)\n")
+    write("linkedin.md", f"{title}\n\n{detail}\n\n{finding} {limit}\n")
+    write("x.md", f"1/ {title} {finding}\n\n2/ {detail}\n\n3/ {limit}\n")
+    save(folder / "citation.json", {"type": "dataset", "title": title,
+         "author": [{"literal": "Lalit Labs"}], "version": manifest["version"],
+         "note": f"refund-v1, seed {seed}, {n} orders per schedule"})
+    save(folder / "analysis.ipynb", dict(nbformat=4, nbformat_minor=5, metadata={},
+         cells=[dict(cell_type="code", id="counts", execution_count=None, metadata={},
+                     outputs=[], source=["import json, collections\n",
+                     "with open('trials.jsonl', encoding='utf8') as f:\n",
+                     "    counts = collections.Counter((r['agent'], r['verdict']) for r in map(json.loads, f))\n",
+                     "print(counts)"])]))

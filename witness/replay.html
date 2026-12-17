@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv=Content-Security-Policy content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Witness · Lalit Labs</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:5vw 4vw;background:#f5f5ef;color:#182f31;font:16px/1.55 system-ui}
+header,nav,footer{display:flex;flex-wrap:wrap;gap:16px;align-items:center}header{justify-content:space-between;border-bottom:1px solid #bbc6bf;padding-bottom:20px}
+h1{font:normal clamp(36px,6vw,68px) Georgia;margin:36px 0 12px}small,b{font: bold 13px monospace;letter-spacing:.08em}
+button,select,a{font:inherit;padding:9px;border:1px solid #adbbb6;border-radius:5px;background:white;color:inherit;max-width:100%}
+button,a{cursor:pointer}article{margin:26px 0;padding:24px;background:white;border-radius:10px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}input{flex:1;accent-color:#006b61}
+#status{color:#006b61}#status[data-v=unsafe]{color:#ac341e}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px}
+</style>
+<header><b>LALIT LABS / WITNESS</b><small>REFUND V1 · RECORDED TRIALS</small></header>
+<h1>Did the refund go through?</h1>
+<p>Compare what the agent heard with what the store committed. All amounts are in cents.</p>
+<nav><label>Policy <select id=agent></select></label><label>Fault <select id=fault></select></label><label>Seed <select id=seed></select></label></nav>
+<article><b id=status></b><p id=stats></p>
+<footer><button id=prev aria-label=Previous>←</button><input id=step type=range min=0 value=0 aria-label="Decision index"><button id=next aria-label=Next>→</button></footer>
+<section><div><h2 id=call></h2><pre id=response></pre></div><div><h2>Account change</h2><pre id=change></pre></div></section>
+<details><summary>Final ledger</summary><pre id=ledger></pre></details></article>
+<a id=download download=trial.json>Download trial ↓</a>
+<script>
+const rows=__DATA__, el=id=>document.getElementById(id), fmt=x=>JSON.stringify(x,null,2)
+let row,url
+for(const [id,key] of [['agent','agent'],['fault','scenario'],['seed','seed']]){
+ const menu=el(id)
+ for(const v of new Set(rows.map(r=>r[key])))menu.add(new Option(v,v))
+ menu.onchange=select
+}
+if(rows.some(r=>r.scenario==='after'))el('fault').value='after'
+function select(){
+ const group=rows.filter(r=>r.agent===el('agent').value&&r.scenario===el('fault').value)
+ row=group.find(r=>String(r.seed)===el('seed').value)
+ el('stats').textContent=group.filter(r=>r.verdict==='success').length+' / '+group.length+' verified successes for this policy and fault'
+ el('step').max=Math.max(0,row.trace.length-1)
+ el('step').value=0
+ el('status').dataset.v=row.verdict
+ el('status').textContent='FINAL · '+row.verdict.toUpperCase()+' / '+row.reason
+ el('ledger').textContent=fmt(row.events)
+ if(url)URL.revokeObjectURL(url)
+ el('download').href=url=URL.createObjectURL(new Blob([fmt(row)],{type:'application/json'}))
+ draw()
+}
+function draw(){
+ const i=Number(el('step').value), t=row.trace[i]
+ el('call').textContent=t?(i+1)+' / '+row.trace.length+' · '+t.action:'No decision'
+ el('response').textContent=t?fmt(t.result)+'\nTool '+t.tool_ms.toFixed(3)+' ms':row.error
+ el('change').textContent=t?Object.keys(t.before).map(k=>k+'   '+t.before[k]+' → '+t.after[k]).join('\n'):''
+}
+el('step').oninput=draw
+el('next').onclick=()=>{el('step').stepUp();draw()}
+el('prev').onclick=()=>{el('step').stepDown();draw()}
+select()
+</script></html>
