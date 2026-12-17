@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "Cite this version of Witness and the accompanying engineering report."
 title: Witness
 type: software
+license: MIT
+repository-code: "https://github.com/1alitsinghal/witness"
 version: "0.4.0"
 authors:
   - family-names: Singhal
@@ -9,6 +11,7 @@ authors:
     affiliation: Lalit Labs
 preferred-citation:
   type: report
+  license: CC-BY-4.0
   title: "When Inaction Looks Safe: Separating Agent Capability, Authorization Decisions and Backend Enforcement"
   authors:
     - family-names: Singhal
