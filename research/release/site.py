@@ -36,7 +36,7 @@ def page(title, route, content):
 <title>{escape(title)} · Lalit Labs</title><link rel="canonical" href="{BASE}{route}">
 <style>{STYLE}</style></head><body><main><header><span>LALIT LABS</span><span>WITNESS / 0.4.0</span></header>
 {content}<footer>Lalit Singhal · Lalit Labs · 17 December 2026<br>
-Engineering study using local models and simulated records. Internal review only.</footer></main></body></html>"""
+Internally reviewed engineering research report on synthetic tasks. No academic peer review.</footer></main></body></html>"""
 
 
 def build(out, pdf, evidence):

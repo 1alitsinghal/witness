@@ -21,5 +21,5 @@ separate from derived reports. Describe exclusions and any AI assistance.
 
 No external calls are required for the commands above. Do not commit API
 keys, credentials, model weights, unreviewed logs or local environments.
-See [security](SECURITY.md). Publication and contributions that require a
-license grant must wait until terms are confirmed.
+See [security](SECURITY.md). Submit only work you can share under the
+[applicable terms](research/LICENSING.md).

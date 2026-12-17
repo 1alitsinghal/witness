@@ -1,4 +1,4 @@
-# 0.4.0 · release candidate
+# 0.4.0
 
 - Recount the archived trials and compare Qwen first-turn decisions on the same eight denied tasks across interfaces.
 - Include the engineering report, five Field Notes and citation metadata.

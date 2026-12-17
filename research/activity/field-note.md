@@ -42,4 +42,4 @@ The next experiment should vary that budget and tool interface independently.
 
 Run `python -m witness export research/activity` from the checkout to
 reconstruct the [data](summary.json) and [paired viewer](index.html).
-[Methods and replication](README.md) · [Technical report](manuscript.tex)
+[Methods and replication](README.md)

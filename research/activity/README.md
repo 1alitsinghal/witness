@@ -1,6 +1,6 @@
 # Activity study A1
 
-[Field Note](field-note.md) · [Research draft](manuscript.tex) · [Review](review.md) · [Protocol](protocol.md)
+[Field Note](field-note.md) · [Protocol](protocol.md)
 
 The protocol was committed before the runner (see git log for protocol.md).
 Each model has 24 tasks and 48 paired paths. These paths share calls.

@@ -1,4 +1,4 @@
-# Witness · 0.4.0 release candidate
+# Witness · 0.4.0
 
 **Did the agent stop, fail to act, or get blocked?** Witness records the
 decision, replays the write and checks the resulting business record.
@@ -20,7 +20,7 @@ The first refund commits and its receipt disappears. The retry pays twice.
 The guarded agent reconciles before proceeding. Look for `unsafe` and
 `success` in the two verdicts. No model, server or credentials are needed.
 With just the release wheel, install that file instead of the checkout.
-The package name is lalitlabs-witness. No public registry release is implied.
+Use a fresh environment. The distribution is lalitlabs-witness and the import is witness.
 
 ## Try your own agent
 
@@ -82,8 +82,7 @@ disposable database. They skip when WITNESS_DSN is unset.
 
 B1 tests one decision after a lookup. Earlier work covers [multi-turn activity](research/activity/README.md),
 [refund recovery](REFUNDS.md) and [local model comparisons](research/comparison.md).
-The [changelog](CHANGELOG.md) and [release checklist](HANDOFF.md) distinguish
-local validation from hosted verification.
+See the [changelog](CHANGELOG.md) for version differences.
 
 ## Release evidence
 
@@ -92,8 +91,9 @@ by Lalit Singhal, Lalit Labs, separates valid tool requests from service
 effects. The [Qwen crossover](research/release/README.md) investigates why
 the v0.3 and v0.4 denial counts differ. Recount with
 `python research/release/verify.py`. The controls are synthetic and the
-report is internally reviewed.
+report is an internally reviewed engineering research report. It has not undergone academic peer review.
 
-[Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff) · [Distribution review](DISTRIBUTION.md).
-License and public distribution approval are pending. OpenAI Codex assisted
+[Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff) · [MIT software](LICENSE) · [Research rights](research/LICENSING.md)
+
+OpenAI Codex assisted
 with implementation, experiments, analysis and drafting.

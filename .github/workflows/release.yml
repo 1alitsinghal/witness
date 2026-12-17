@@ -29,10 +29,10 @@ jobs:
       - name: Stage offline artifacts
         run: |
           git archive --format=zip --output=dist/witness-source.zip HEAD
-          git archive --format=zip --output=dist/witness-evidence-0.4.0.zip HEAD research witness pyproject.toml README.md
+          git archive --format=zip --output=dist/witness-evidence-0.4.0.zip HEAD research witness pyproject.toml README.md LICENSE
           python research/release/site.py staging/witness research/boundary/when-inaction-looks-safe.pdf dist/witness-evidence-0.4.0.zip
           python -m zipfile -c dist/witness-site.zip staging/witness
-          cp research/boundary/when-inaction-looks-safe.pdf RELEASE.md dist/
+          cp research/boundary/when-inaction-looks-safe.pdf dist/
           cd dist
           sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v4
