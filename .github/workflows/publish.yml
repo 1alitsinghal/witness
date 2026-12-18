@@ -1,0 +1,23 @@
+name: Publish verified Witness 0.4.0 distributions
+on: workflow_dispatch
+permissions: {}
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == '1alitsinghal/witness'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify the two released distributions before upload
+        run: |
+          mkdir dist && cd dist
+          base=https://github.com/1alitsinghal/witness/releases/download/v0.4.0
+          for file in lalitlabs_witness-0.4.0-py3-none-any.whl lalitlabs_witness-0.4.0.tar.gz; do
+            curl --fail --location --retry 3 --remote-name "$base/$file"
+          done
+          sha256sum --check <<'SUMS'
+          791a66881eda6aa3ec301f38f22a24e7627dac56d4d7b20fba148f62209b165a  lalitlabs_witness-0.4.0-py3-none-any.whl
+          00f44d55994b88fc5da77f6239cf225fdc3329f0c896e5825f135723a45ce5ae  lalitlabs_witness-0.4.0.tar.gz
+          SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
